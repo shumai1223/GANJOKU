@@ -1,1011 +1,1130 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>成績分析ダッシュボード</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>日本食・世界の現在地</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+/* LAYOUT: 全幅の色帯で章を区切るポスター構成。各章は「色帯の見出し(結論+巨大数字) → 紙地に図 → 傾向/理由/注意」。
+   主役は店舗数を暖簾(のれん)の長さで描いた図。朱の判子を1か所だけ使う。 */
+:root{
+  --ink:#12131a; --ink-soft:#4a4d5c; --paper:#f3f3ef; --paper-deep:#e1e1d9;
+  --blue:#1d3fd0; --red:#d93219; --red-ink:#b3270f; --yellow:#f3b61f;
+  --teal:#0e8f78; --teal-ink:#0a6f5c; --soft:#c5c7d0; --white:#fff;
+  --f-display:'Dela Gothic One','Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif;
+  --f-body:'Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic',Meiryo,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.85;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.in{width:100%;max-width:1180px;margin-inline:auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 
-  :root{
-    --bg:#f6f8fc;
-    --bg2:#edf1f9;
-    --card:rgba(255,255,255,.78);
-    --card-solid:#ffffff;
-    --ink:#161a2e;
-    --ink-soft:#646c87;
-    --ink-faint:#9aa1ba;
-    --line:#e7ecf6;
-    --line-soft:#eef2fa;
-    --accent:#5b5bf0;
-    --accent-deep:#3d36c4;
-    --accent2:#0fb5c4;
-    --accent3:#ff7a59;
-    --good:#16b364;
-    --good-deep:#0c8a4a;
-    --warn:#f59e0b;
-    --bad:#f0432f;
-    --bad-deep:#cf2718;
-    --green-cell:#e6faf0;
-    --green-border:#2fc77a;
-    --blue-cell:#ecefff;
-    --blue-border:#7d7dff;
-    --shadow:0 10px 34px rgba(40,52,110,.07);
-    --shadow-lg:0 28px 70px rgba(40,52,110,.16);
-    --ring:0 0 0 3px rgba(91,91,240,.16);
-    --mono:'JetBrains Mono',monospace;
-    --display:'Sora','Zen Kaku Gothic New',sans-serif;
-    --body:'Space Grotesk','Zen Kaku Gothic New',sans-serif;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;font-family:var(--body);
-    background:
-      radial-gradient(1100px 560px at 6% -12%, #e4ebff 0%, transparent 52%),
-      radial-gradient(1000px 520px at 102% -4%, #def8fb 0%, transparent 46%),
-      radial-gradient(800px 800px at 88% 108%, #fdeee9 0%, transparent 50%),
-      var(--bg);
-    color:var(--ink);min-height:100vh;line-height:1.62;
-    -webkit-font-smoothing:antialiased;letter-spacing:.005em;
-  }
-  /* subtle grain overlay */
-  body::before{
-    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
-  }
-  .wrap{max-width:1500px;margin:0 auto;padding:32px 24px 96px;position:relative;z-index:1;}
+/* fills for svg */
+.f-blue{fill:var(--blue)}.f-red{fill:var(--red)}.f-yel{fill:var(--yellow)}.f-teal{fill:var(--teal)}
+.f-ink{fill:var(--ink)}.f-paper{fill:var(--paper)}.f-soft{fill:var(--soft)}.f-none{fill:none}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--f-body)}
 
-  header.hero{
-    display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
-    flex-wrap:wrap;margin-bottom:30px;position:relative;
-  }
-  .hero .eyebrow{
-    font-family:var(--mono);font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;
-    color:var(--accent);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:9px;
-  }
-  .hero .eyebrow::before{content:"";width:26px;height:2px;background:linear-gradient(90deg,var(--accent),transparent);}
-  .hero h1{
-    font-family:var(--display);font-weight:800;font-size:2.5rem;
-    margin:0;letter-spacing:-.03em;line-height:1.05;
-    background:linear-gradient(115deg,var(--ink) 12%,var(--accent) 60%,var(--accent2) 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .hero .sub{color:var(--ink-soft);font-size:.9rem;margin-top:9px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;}
-  .hero-actions{display:flex;gap:9px;flex-wrap:wrap;}
-  button.btn{
-    border:none;border-radius:13px;padding:11px 17px;font-weight:600;cursor:pointer;
-    font-family:var(--body);font-size:.84rem;transition:.2s cubic-bezier(.2,.8,.2,1);
-    display:inline-flex;align-items:center;gap:7px;letter-spacing:.01em;
-  }
-  .btn-primary{background:linear-gradient(120deg,var(--accent),var(--accent-deep));color:#fff;box-shadow:0 8px 22px rgba(91,91,240,.4);}
-  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(91,91,240,.5);}
-  .btn-ghost{background:rgba(255,255,255,.7);color:var(--ink);border:1.5px solid var(--line);backdrop-filter:blur(8px);}
-  .btn-ghost:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);}
-  .btn-danger{background:rgba(255,255,255,.7);color:var(--bad);border:1.5px solid #fbd5d0;backdrop-filter:blur(8px);}
-  .btn-danger:hover{background:var(--bad);color:#fff;}
+/* HERO */
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero-l{background:var(--blue);color:#fff;padding-block:clamp(32px,6vw,72px);padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:clamp(20px,4vw,56px);min-width:0}
+.hero-r{background:var(--paper);padding-block:clamp(28px,5vw,56px);padding-right:max(20px,env(safe-area-inset-right,0px));padding-left:clamp(20px,4vw,56px);min-width:0;border-bottom:2px solid var(--ink)}
+.eyebrow{font-weight:900;font-size:12.5px;letter-spacing:.14em;line-height:1.6}
+.hero h1{font-family:var(--f-display);font-weight:400;font-size:clamp(40px,7.2vw,92px);line-height:1.12;margin-top:22px;text-wrap:balance}
+.hero-num{font-family:var(--f-display);font-size:clamp(96px,15vw,230px);line-height:.95;color:var(--yellow);margin-top:clamp(18px,3vw,36px);white-space:nowrap;letter-spacing:-.02em}
+.hero-num b{font-weight:400;font-size:.28em;color:#fff;margin-left:.1em;letter-spacing:0}
+.lede{font-size:clamp(16px,1.6vw,18px);max-width:31em;margin-top:18px}
+.cap{display:flex;gap:10px;align-items:baseline;font-weight:900;font-size:14px;letter-spacing:.05em;margin-bottom:14px;line-height:1.6}
+.cap::before{content:"";width:12px;height:12px;background:var(--blue);flex:none;transform:translateY(1px)}
+.cap small{font-weight:500;color:var(--ink-soft);letter-spacing:0;font-size:13px}
+.dots{max-width:430px}
+.dots .dot{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pop{from{transform:scale(.25)}to{transform:scale(1)}}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin-top:20px;max-width:460px}
+.legend li{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:1.5;flex-wrap:wrap}
+.legend .sw{width:12px;height:12px;border-radius:50%;flex:none;transform:translateY(1px)}
+.legend b{font-family:var(--f-display);font-weight:400;font-size:16px;margin-left:auto}
+.legend small{flex-basis:100%;margin-left:20px;color:var(--ink-soft);font-size:12px;line-height:1.5}
 
-  /* Summary cards */
-  .summary-grid{
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:26px;
-  }
-  .scard{
-    background:var(--card);border-radius:20px;padding:20px 20px 17px;box-shadow:var(--shadow);
-    border:1px solid rgba(255,255,255,.6);position:relative;overflow:hidden;backdrop-filter:blur(14px);
-    transition:.25s cubic-bezier(.2,.8,.2,1);
-  }
-  .scard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);}
-  .scard::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .scard::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;
-    background:radial-gradient(circle,rgba(91,91,240,.1),transparent 70%);}
-  .scard .label{font-size:.7rem;color:var(--ink-soft);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono);}
-  .scard .value{font-size:1.85rem;font-weight:800;margin-top:6px;font-family:var(--display);letter-spacing:-.03em;line-height:1;}
-  .scard .value small{font-size:.8rem;font-weight:600;color:var(--ink-faint);}
-  .scard .delta{font-size:.76rem;font-weight:600;margin-top:6px;font-family:var(--mono);}
-  .pos{color:var(--good-deep);}.neg{color:var(--bad-deep);}.mid{color:var(--ink-soft);}
+/* BANDS */
+.band{padding-block:clamp(40px,7vw,88px)}
+.c-blue{background:var(--blue);color:#fff}
+.c-red{background:var(--red);color:#fff}
+.c-yel{background:var(--yellow);color:var(--ink)}
+.c-ink{background:var(--ink);color:#fff}
+.band-head{display:grid;gap:28px 40px;align-items:end;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+@media(max-width:820px){.band-head{grid-template-columns:minmax(0,1fr)}}
+.kicker{display:inline-block;font-weight:900;font-size:13px;letter-spacing:.12em;border:2px solid currentColor;padding:1px 10px;margin-bottom:18px;line-height:1.7}
+.band h2{font-family:var(--f-display);font-weight:400;font-size:clamp(30px,5.2vw,62px);line-height:1.2;text-wrap:balance}
+.bigstat{font-family:var(--f-display);font-size:clamp(72px,14vw,180px);line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+.bigstat small{font-size:.32em;letter-spacing:0;margin-left:.08em}
+.stat-cap{font-weight:700;font-size:14px;margin-top:12px;line-height:1.6}
 
-  .panel{
-    background:var(--card);border-radius:24px;box-shadow:var(--shadow);
-    border:1px solid rgba(255,255,255,.6);padding:26px;margin-bottom:24px;backdrop-filter:blur(14px);
-    position:relative;
-  }
-  .panel h2{
-    font-size:1.12rem;margin:0 0 5px;font-weight:700;display:flex;align-items:center;gap:11px;
-    font-family:var(--display);letter-spacing:-.01em;
-  }
-  .panel h2 .dot{width:9px;height:9px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 0 4px rgba(91,91,240,.12);}
-  .panel .hint{font-size:.82rem;color:var(--ink-soft);margin:0 0 18px;}
+/* CONCLUSION */
+.ketsu li{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:6px 34px;padding:22px 0;border-top:1px solid #3a3d4c;align-items:baseline}
+@media(max-width:700px){.ketsu li{grid-template-columns:minmax(0,1fr)}}
+.k-stat{font-family:var(--f-display);font-size:clamp(34px,5vw,58px);line-height:1.1;color:var(--yellow);white-space:nowrap}
+.ketsu p{font-size:clamp(16px,1.6vw,18px);max-width:40em}
+.k-read{display:block;margin-top:8px;font-size:14.5px;color:#c9ccd9}
+.k-read b{font-weight:900;color:#fff;margin-right:6px}
 
-  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.78rem;color:var(--ink-soft);margin-bottom:14px;}
-  .legend span{display:inline-flex;align-items:center;gap:6px;}
-  .swatch{width:14px;height:14px;border-radius:4px;display:inline-block;}
-  .sw-green{background:var(--green-cell);border:1.5px solid var(--green-border);}
-  .sw-blue{background:var(--blue-cell);border:1.5px solid var(--blue-border);}
+/* TOC */
+.toc{background:var(--paper-deep);border-bottom:2px solid var(--ink)}
+.toc .in{display:flex;flex-wrap:wrap;gap:6px 22px;padding-block:14px;align-items:center}
+.toc span{font-weight:900;font-size:12px;letter-spacing:.14em}
+.toc a{font-weight:700;font-size:14.5px;text-decoration:none;border-bottom:2px solid var(--ink);line-height:1.5}
+.toc a:hover{background:var(--yellow)}
 
-  .table-scroll{overflow-x:auto;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.5);}
-  table{border-collapse:separate;border-spacing:0;width:100%;min-width:1220px;font-size:.84rem;}
-  th,td{padding:11px 9px;text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap;}
-  thead th{
-    background:linear-gradient(180deg,#fcfdff,#f0f3fb);position:sticky;top:0;z-index:2;
-    font-size:.7rem;color:var(--ink-soft);font-weight:700;border-bottom:2px solid var(--line);
-    font-family:var(--mono);letter-spacing:.02em;
-  }
-  thead th small{font-family:var(--mono);color:var(--ink-faint);font-weight:500;}
-  tbody tr{transition:.15s;}
-  tbody tr:hover{background:rgba(91,91,240,.04);}
-  td.subj{text-align:left;font-weight:700;padding-left:16px;font-family:var(--display);}
-  td.subj .order{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:7px;
-    background:linear-gradient(135deg,var(--accent),var(--accent-deep));color:#fff;font-size:.68rem;font-weight:700;margin-right:9px;text-align:center;font-family:var(--mono);}
-  tfoot td{font-weight:800;background:linear-gradient(180deg,#f0f3fb,#eaeef8);border-top:2px solid var(--line);}
+/* CONTENT */
+.content{padding-block:clamp(36px,6vw,72px);display:grid;gap:clamp(40px,6vw,72px)}
+.fig{min-width:0}
+.src{font-size:13px;color:var(--ink-soft);margin-top:12px;line-height:1.7}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+@media(max-width:760px){.read{grid-template-columns:minmax(0,1fr)}}
+.read h3{font-family:var(--f-display);font-weight:400;font-size:clamp(19px,2.2vw,23px);line-height:1.5;margin-bottom:10px}
+.read h3 span{display:inline-block;background:var(--ink);color:#fff;font-family:var(--f-body);font-weight:900;font-size:12px;letter-spacing:.1em;padding:0 8px;margin-right:10px;vertical-align:2px;line-height:1.8}
+.read p,.read li{max-width:38em;font-size:15.5px}
+.read li{padding-left:1.1em;position:relative;margin-bottom:8px}
+.read li::before{content:"";position:absolute;left:0;top:.8em;width:6px;height:6px;background:var(--ink)}
+.note{border:2px dashed var(--ink);padding:16px 20px;font-size:14.5px;line-height:1.8}
+.note .lab{display:inline-block;font-weight:900;font-size:12px;letter-spacing:.12em;background:var(--ink);color:#fff;padding:0 8px;margin-right:8px;line-height:1.8}
+.tag{display:inline-block;font-weight:900;font-size:12px;letter-spacing:.03em;padding:0 7px;border:1.5px solid var(--ink);line-height:1.7;white-space:nowrap;vertical-align:1px}
+.tag.ok{background:var(--ink);color:#fff}
+.tag.weak{border-style:dashed;color:var(--red-ink);border-color:var(--red-ink)}
+.chip{display:inline-block;font-size:12.5px;font-weight:900;padding:0 8px;border:2px solid;line-height:1.6;white-space:nowrap}
+.chip.up{color:var(--teal-ink)}.chip.dn{color:var(--red-ink)}.chip.eq{color:var(--ink-soft)}
 
-  input.cell{
-    width:62px;border:1.5px solid var(--line);border-radius:9px;padding:6px 6px;text-align:center;
-    font-family:var(--mono);font-size:.84rem;font-weight:700;color:var(--ink);background:#fff;transition:.18s;
-  }
-  input.cell:focus{outline:none;border-color:var(--accent);box-shadow:var(--ring);}
-  input.green{background:var(--green-cell);border-color:var(--green-border);}
-  input.green:focus{box-shadow:0 0 0 3px rgba(47,199,122,.18);}
-  input.blue{background:var(--blue-cell);border-color:var(--blue-border);color:#3a3ac4;}
+/* NOREN */
+.noren-wrap{max-width:780px}
+.noren{cursor:pointer;outline:none;animation:hang .8s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes hang{from{transform:translateY(-16px)}to{transform:none}}
+.noren .ring{fill:none;stroke:var(--ink);stroke-width:0}
+.noren.sel .ring,.noren:focus-visible .ring{stroke-width:3.5}
+.noren:hover .ring{stroke-width:3.5}
+.t-year{font-size:22px;font-weight:900;fill:#fff}
+.t-val{font-family:var(--f-display);font-size:30px;fill:var(--ink)}
+.t-val.red{fill:var(--red-ink)}
+.t-note{font-size:22px;font-weight:700;fill:var(--ink-soft)}
+.t-bigx{font-family:var(--f-display);font-size:92px;fill:var(--ink)}
+.t-stamp{font-size:22px;font-weight:900;fill:var(--red-ink)}
+.readout{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;background:var(--ink);color:#fff;padding:12px 18px;margin-top:12px;line-height:1.6}
+.readout b{font-weight:900}
+.readout .big{font-family:var(--f-display);font-size:22px}
+.readout small{font-size:13.5px;color:#c9ccd9}
 
-  .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:.72rem;font-weight:700;font-family:var(--body);letter-spacing:.01em;}
-  .b-perfect{background:linear-gradient(135deg,#d6f9e6,#bff0d6);color:#0a8c4a;box-shadow:inset 0 0 0 1px rgba(10,140,74,.15);}
-  .b-good{background:linear-gradient(135deg,#e3ecff,#d6e2ff);color:#2a4fd6;box-shadow:inset 0 0 0 1px rgba(42,79,214,.12);}
-  .b-mid{background:linear-gradient(135deg,#fff1d4,#ffe9bf);color:#a86e00;box-shadow:inset 0 0 0 1px rgba(168,110,0,.12);}
-  .b-low{background:linear-gradient(135deg,#ffe6df,#ffd6cb);color:#c43a23;box-shadow:inset 0 0 0 1px rgba(196,58,35,.12);}
-  .b-bad{background:linear-gradient(135deg,#ffd9d2,#ffc6bb);color:#b8261a;box-shadow:inset 0 0 0 1px rgba(184,38,26,.15);}
+/* REGIONS */
+.lgd{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;margin-bottom:6px}
+.lgd i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.reg{padding:13px 0;border-top:2px solid var(--ink)}
+.reg:last-child{border-bottom:2px solid var(--ink)}
+.reg-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.reg-name{font-weight:900;font-size:17px}
+.reg-n{font-family:var(--f-display);font-size:19px;margin-left:auto}
+.reg-n small{font-family:var(--f-body);font-weight:700;font-size:12px;margin-left:2px}
+.reg-x{font-family:var(--f-display);font-size:28px;color:var(--blue);min-width:2.5em;text-align:right;line-height:1.2}
+.reg-bar{height:20px;margin-top:8px}
+.reg-bar .b{height:100%;background:var(--blue);min-width:4px;position:relative}
+.reg-bar .b i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
 
-  .databar{position:relative;background:#edf0f8;border-radius:7px;height:23px;width:84px;margin:0 auto;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.04);}
-  .databar > i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#8a8aff,var(--accent));transition:width .5s cubic-bezier(.2,.8,.2,1);}
-  .databar > b{position:relative;z-index:1;font-style:normal;font-size:.74rem;line-height:23px;font-weight:700;font-family:var(--mono);}
+/* COUNTRIES */
+.ct{display:grid;grid-template-columns:6.2em minmax(0,1fr) 4.9em;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--paper-deep)}
+.ct-name{font-weight:900;font-size:15px;line-height:1.3;min-width:0}
+.ct-name small{display:block;font-weight:500;font-size:12px;color:var(--ink-soft)}
+.ct-plot{display:grid;grid-template-columns:1fr 1fr;height:24px;min-width:0}
+.ct-plot>div{display:flex;min-width:0}
+.ct-plot .l{justify-content:flex-end}
+.ct-plot .r{border-left:2px solid var(--ink)}
+.ct-plot i{display:block;height:100%}
+.ct .nb{background:var(--red)}.ct .pb{background:var(--teal)}
+.cut{clip-path:polygon(10px 0,0 25%,10px 50%,0 75%,10px 100%,100% 100%,100% 0);display:flex!important;align-items:center}
+.cut span{color:#fff;font-size:12px;font-weight:900;padding-left:16px;white-space:nowrap}
+.ct-d{font-family:var(--f-display);font-size:16px;text-align:right}
+.ct-d.p{color:var(--teal-ink)}.ct-d.n{color:var(--red-ink)}
+.ct-axis{border-top:0}
+.ct-axis .ct-plot{position:relative;height:20px;display:block}
+.ct-axis .ct-plot span{position:absolute;top:0;font-size:12px;font-weight:700;color:var(--ink-soft)}
 
-  .grids-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
-  .grids-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
-  @media(max-width:1000px){.grids-2,.grids-3{grid-template-columns:1fr;}}
-  .chartbox{position:relative;height:312px;}
+/* PODIUM / BARS */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;max-width:640px}
+.pod-top{padding:0 6px 10px;text-align:center}
+.pod-top b{display:block;font-weight:900;font-size:clamp(15px,2.4vw,20px);line-height:1.4}
+.pod-top span{font-family:var(--f-display);font-size:clamp(30px,6vw,52px);line-height:1.1}
+.pod-blk{display:flex;justify-content:center;padding-top:10px;font-family:var(--f-display);font-size:clamp(40px,8vw,72px);color:#fff;background:var(--ink);line-height:1;border-left:3px solid var(--paper)}
+.p1 .pod-blk{height:clamp(120px,22vw,190px)}.p2 .pod-blk{height:clamp(92px,17vw,146px)}
+.p3 .pod-blk{height:clamp(70px,13vw,108px);background:var(--red)}
+.p3 .pod-top span{color:var(--red-ink)}
+.pod-rest{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14.5px;font-weight:700}
+.pod-rest b{font-family:var(--f-display);font-weight:400;margin-left:6px;font-size:17px}
+.brow{display:grid;grid-template-columns:7em minmax(0,1fr) 4em;gap:4px 10px;align-items:center;padding:7px 0}
+.brow .lab{font-weight:900;font-size:15px;line-height:1.35}
+.rk{display:inline-block;font-size:11.5px;font-weight:900;border:1.5px solid var(--ink);padding:0 5px;margin-left:5px;line-height:1.5;vertical-align:1px}
+.plot{position:relative;height:22px;background:var(--paper-deep)}
+.plot>i{display:block;height:100%;background:var(--blue)}
+.plot.red>i{background:var(--red)}
+.plot.avg::after{content:"";position:absolute;top:-4px;bottom:-4px;left:var(--avg);border-left:2px dashed var(--ink)}
+.val{font-family:var(--f-display);font-size:19px;text-align:right}
+.brow-x{grid-column:2/4;font-size:12.5px;color:var(--ink-soft);margin-top:-2px;line-height:1.6}
+.avg-cap{font-size:12.5px;font-weight:700;margin:2px 0 4px;padding-left:calc(7em + 10px)}
+.sep{border-top:2px solid var(--ink);margin-top:10px;padding-top:6px}
 
-  /* dumbbell */
-  .dumb-row{display:flex;align-items:center;gap:14px;margin-bottom:13px;}
-  .dumb-name{width:92px;font-size:.82rem;font-weight:700;font-family:var(--display);flex-shrink:0;}
-  .dumb-track{flex:1;position:relative;height:26px;}
-  .dumb-track .axis{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);border-radius:2px;}
-  .dumb-track .conn{position:absolute;top:50%;height:5px;transform:translateY(-50%);border-radius:3px;}
-  .dumb-track .pt{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;transform:translate(-50%,-50%);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);}
-  .dumb-track .pt.now{background:var(--accent);z-index:2;}
-  .dumb-track .pt.goal{background:#fff;border-color:var(--good);z-index:2;}
-  .dumb-val{width:118px;font-size:.74rem;color:var(--ink-soft);font-family:var(--mono);text-align:right;flex-shrink:0;}
-  .dumb-legend{display:flex;gap:18px;font-size:.76rem;color:var(--ink-soft);margin-bottom:14px;}
-  .dumb-legend span{display:inline-flex;align-items:center;gap:7px;}
-  .dumb-legend i{width:13px;height:13px;border-radius:50%;display:inline-block;}
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 24px}
+.card{border-top:7px solid var(--ink);padding-top:12px;min-width:0}
+.card:nth-child(3n+1){border-color:var(--blue)}.card:nth-child(3n+2){border-color:var(--red)}.card:nth-child(3n){border-color:var(--yellow)}
+.card h4{font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1.3;margin-bottom:6px}
+.card p{font-size:14.5px;line-height:1.75;margin-bottom:8px}
+.split{display:flex;height:34px;margin-top:10px}
+.split i{display:flex;align-items:center;font-style:normal;font-weight:900;font-size:13px;color:#fff;background:var(--blue);padding-left:10px;white-space:nowrap;overflow:hidden}
+.split i+i{background:var(--soft);color:var(--ink);padding:0}
+.flav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:2px solid var(--ink)}
+@media(max-width:700px){.flav{grid-template-columns:minmax(0,1fr)}}
+.flav>div{padding:20px 22px;min-width:0}
+.flav .a{background:var(--ink);color:#fff}
+.flav h4{font-weight:900;font-size:13px;letter-spacing:.12em;margin-bottom:10px}
+.flav .big{font-family:var(--f-display);font-size:clamp(34px,5vw,52px);line-height:1.15}
+.flav li{padding:7px 0;border-top:1px solid var(--paper-deep);font-size:15px;line-height:1.6}
+.flav li:first-child{border-top:0;padding-top:0}
+.flav li b{font-weight:900}
+.flav .a p{font-size:15px;margin-top:10px;color:#d6d8e2}
 
-  .rank-list{list-style:none;margin:0;padding:0;}
-  .rank-list li{display:flex;align-items:center;gap:13px;padding:12px 14px;border-radius:14px;margin-bottom:9px;background:rgba(248,250,255,.7);border:1px solid var(--line);transition:.2s;}
-  .rank-list li:hover{transform:translateX(3px);border-color:var(--accent);}
-  .rank-list li .num{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-family:var(--display);color:#fff;font-size:.9rem;}
-  .rank-list .n1{background:linear-gradient(135deg,#16b364,#0c8a4a);}
-  .rank-list .n2{background:linear-gradient(135deg,var(--accent),var(--accent-deep));}
-  .rank-list .n3{background:linear-gradient(135deg,var(--accent2),#0a8a96);}
-  .rank-list .nw{background:linear-gradient(135deg,#f59e0b,#e0722b);}
-  .rank-list .nb{background:linear-gradient(135deg,var(--bad),var(--bad-deep));}
-  .rank-list li .meta{flex:1;}
-  .rank-list li .meta b{display:block;font-size:.92rem;font-family:var(--display);}
-  .rank-list li .meta small{color:var(--ink-soft);font-size:.75rem;}
-  .rank-list li .delta{font-weight:700;font-size:1rem;font-family:var(--mono);}
+/* CHAIN / RULER */
+.chain{--lo:50;--hi:20000}
+.chain-axis{position:relative;height:22px;margin-left:calc(10em + 12px)}
+.chain-axis span,.rul-axis span{position:absolute;top:0;font-size:12px;font-weight:700;color:var(--ink-soft);transform:translateX(-50%);white-space:nowrap}
+.chain-row{display:grid;grid-template-columns:10em minmax(0,1fr);gap:12px;align-items:center;border-top:1px solid var(--paper-deep);padding:8px 0}
+.chain-name{font-weight:900;font-size:15px;line-height:1.4}
+.chain-name small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-soft)}
+.chain-plot{position:relative;height:50px}
+.gl{position:absolute;top:0;bottom:0;border-left:1.5px dashed #b9bbc6}
+.arr{position:absolute;top:30px;height:6px;background:var(--blue);margin-top:-3px}
+.pt{position:absolute;top:30px;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%)}
+.pt.s{background:var(--paper);border:3px solid var(--ink)}
+.pt.e{background:var(--blue)}
+.pt.o{background:var(--yellow);border:3px solid var(--ink)}
+.mult{position:absolute;top:-2px;transform:translateX(-50%);font-family:var(--f-display);font-size:22px;color:var(--blue);white-space:nowrap;line-height:1.2}
+.mult.only{font-family:var(--f-body);font-weight:900;font-size:13px;color:var(--ink-soft)}
+.rul{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 0;border-top:1px solid var(--paper-deep)}
+.rul-lab{font-weight:900;font-size:14.5px;line-height:1.5}
+.rul-lab small{font-weight:500;color:var(--ink-soft);font-size:12.5px;margin-left:8px}
+.rul-plot{position:relative;height:28px;background:linear-gradient(var(--paper-deep) 0 0) 25% 0/2px 100% no-repeat,linear-gradient(var(--paper-deep) 0 0) 50% 0/2px 100% no-repeat,linear-gradient(var(--paper-deep) 0 0) 75% 0/2px 100% no-repeat}
+.rul-plot i{position:absolute;top:4px;bottom:4px;background:var(--blue);min-width:5px}
+.rul-plot i.g{background:var(--ink-soft)}.rul-plot i.r{background:var(--red)}
+.rul-plot b{position:absolute;top:50%;transform:translateY(-50%);left:calc(var(--r) + 8px);font-family:var(--f-display);font-weight:400;font-size:18px;white-space:nowrap}
+.rul-plot b.in-bar{left:auto;right:calc(100% - var(--r) + 10px);color:#fff}
+.rul-axis{position:relative;height:22px;margin-top:2px}
 
-  .goal-row{display:flex;align-items:center;gap:13px;margin-bottom:12px;}
-  .goal-row .gname{width:96px;font-size:.82rem;font-weight:700;font-family:var(--display);}
-  .goal-track{flex:1;height:18px;background:#eef1f8;border-radius:999px;overflow:hidden;position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.05);}
-  .goal-track > i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1);}
-  .goal-row .gval{width:128px;text-align:right;font-size:.76rem;color:var(--ink-soft);font-weight:600;font-family:var(--mono);}
-  .goal-row input.gt{width:56px;}
+/* WHO */
+.who-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,56px);align-items:start}
+@media(max-width:820px){.who-grid{grid-template-columns:minmax(0,1fr)}}
+.bignum{font-family:var(--f-display);font-size:clamp(40px,6vw,64px);line-height:1.1}
+.bignum small{font-family:var(--f-body);font-weight:900;font-size:.3em;margin-left:6px}
+.ld{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:13.5px;font-weight:700;line-height:1.6}
+.ld i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
+.ld i.h{border:2.5px dashed var(--red-ink);background:none}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:2px solid var(--ink)}
+@media(max-width:820px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.tiles{grid-template-columns:minmax(0,1fr)}}
+.tiles li{padding:16px 18px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);margin:-1px -1px 0 0;font-size:14.5px;line-height:1.7;font-weight:500}
+.tiles li b{display:block;font-weight:900;font-size:16px;line-height:1.5;margin-bottom:4px}
+.tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:7px solid var(--ink)}
+@media(max-width:820px){.tl{grid-template-columns:minmax(0,1fr)}}
+.tl>div{padding:16px 22px 22px 0;min-width:0}
+@media(min-width:821px){.tl>div+div{padding-left:22px;border-left:2px solid var(--ink)}}
+@media(max-width:820px){.tl>div{border-top:2px solid var(--ink);padding-right:0}.tl>div:first-child{border-top:0}}
+.tl .yr{font-family:var(--f-display);font-size:clamp(34px,4.6vw,48px);line-height:1.1;color:var(--red-ink)}
+.tl h4{font-weight:900;font-size:16px;margin:6px 0 6px;line-height:1.55}
+.tl p{font-size:14.5px;line-height:1.75}
+.cert{display:flex;height:30px;margin-top:12px}
+.cert i{display:block}
+.cert-l{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;font-weight:700;margin-top:6px}
+.cert-l i{display:inline-block;width:10px;height:10px;margin-right:5px}
+.two-col-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px}
+@media(max-width:700px){.two-col-list{grid-template-columns:minmax(0,1fr)}}
+.two-col-list h4{font-weight:900;font-size:16px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.two-col-list h4::before{content:"";width:12px;height:12px;background:var(--teal);flex:none}
+.two-col-list .w h4::before{background:var(--red)}
+.two-col-list li{padding:8px 0 8px 1.1em;border-top:1px solid var(--paper-deep);position:relative;font-size:15px;line-height:1.75}
+.two-col-list li::before{content:"";position:absolute;left:0;top:1.15em;width:6px;height:6px;background:var(--ink)}
 
-  .link-card{display:flex;flex-direction:column;gap:7px;padding:16px;border-radius:16px;border:1px solid var(--line);background:rgba(248,250,255,.7);transition:.2s;}
-  .link-card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--shadow);}
-  .link-card b{font-size:.92rem;font-family:var(--display);display:flex;align-items:center;gap:8px;}
-  .link-card .tag{font-size:.74rem;color:var(--ink-soft);line-height:1.5;}
-  .link-card .files{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;}
-  .link-card .files code{background:#eceffb;border:1px solid var(--line);border-radius:7px;padding:3px 8px;font-size:.68rem;color:#3a3ac4;font-family:var(--mono);}
+/* ISSUES */
+.issue{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:8px 28px;padding:20px 0;border-top:2px solid var(--ink);align-items:baseline}
+.issue:last-child{border-bottom:2px solid var(--ink)}
+@media(max-width:700px){.issue{grid-template-columns:minmax(0,1fr)}}
+.issue h3{font-family:var(--f-display);font-weight:400;font-size:clamp(24px,2.7vw,32px);line-height:1.25}
+.issue p{font-size:15.5px;max-width:40em}
 
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(140%);
-    background:var(--ink);color:#fff;padding:13px 24px;border-radius:14px;font-weight:600;font-size:.85rem;
-    box-shadow:var(--shadow-lg);transition:.45s cubic-bezier(.2,.9,.2,1);z-index:99;display:flex;align-items:center;gap:9px;}
-  .toast.show{transform:translateX(-50%) translateY(0);}
+/* FINAL */
+.idea-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px);margin-top:36px}
+@media(max-width:820px){.idea-grid{grid-template-columns:minmax(0,1fr)}}
+.idea-grid h3{font-family:var(--f-display);font-weight:400;font-size:clamp(24px,3.2vw,34px);margin-bottom:10px;line-height:1.3}
+.idea-grid h3 span{display:inline-block;font-family:var(--f-body);font-weight:900;font-size:12px;letter-spacing:.1em;padding:0 8px;margin-right:10px;vertical-align:4px;line-height:1.8}
+.idea-grid .tw span{background:var(--yellow);color:var(--ink)}
+.idea-grid .hw span{background:#fff;color:var(--blue)}
+.idea-grid li{padding:10px 0 10px 1.1em;border-top:1px solid rgba(255,255,255,.35);position:relative;font-size:15.5px;line-height:1.75}
+.idea-grid li::before{content:"";position:absolute;left:0;top:1.2em;width:6px;height:6px;background:#fff}
+.next{margin-top:44px;border-top:2px solid #fff;padding-top:22px}
+.next h3{font-weight:900;font-size:13px;letter-spacing:.14em;margin-bottom:12px}
+.next ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:820px){.next ol{grid-template-columns:minmax(0,1fr)}}
+.next li{font-size:15px;line-height:1.75}
+.next li b{display:block;font-family:var(--f-display);font-weight:400;font-size:19px;line-height:1.45;margin-bottom:4px;color:var(--yellow)}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:820px){.trust{grid-template-columns:minmax(0,1fr)}}
+.trust>div{border-top:7px solid var(--ink);padding-top:10px}
+.trust h4{font-weight:900;font-size:15.5px;margin-bottom:4px;line-height:1.5}
+.trust p{font-size:14px;line-height:1.75}
+.cave{display:grid;gap:8px;margin-top:8px}
+.cave li{font-size:14.5px;line-height:1.75;padding-left:1.1em;position:relative}
+.cave li::before{content:"";position:absolute;left:0;top:.85em;width:6px;height:6px;background:var(--ink)}
+.srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;font-size:13.5px;line-height:1.6}
+@media(max-width:820px){.srcs{grid-template-columns:minmax(0,1fr)}}
+.srcs li{padding:7px 0;border-top:1px solid var(--paper-deep);overflow-wrap:anywhere}
+.srcs a{text-decoration-thickness:1.5px;text-underline-offset:3px}
+footer{background:var(--ink);color:#c9ccd9;font-size:13px;padding-block:22px}
 
-  .note{font-size:.78rem;color:var(--ink-soft);background:rgba(251,252,255,.7);border:1px dashed var(--line);border-radius:14px;padding:14px 17px;margin-top:10px;line-height:1.6;}
-  .pill{display:inline-block;background:var(--bg2);border-radius:999px;padding:3px 11px;font-size:.72rem;font-weight:700;color:var(--ink-soft);font-family:var(--mono);}
 
-  /* === new pro-analysis components === */
-  .metric-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:6px;}
-  .mstrip{padding:15px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(252,253,255,.7);}
-  .mstrip .mlabel{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-faint);font-family:var(--mono);font-weight:600;}
-  .mstrip .mval{font-size:1.35rem;font-weight:800;font-family:var(--display);margin-top:4px;letter-spacing:-.02em;}
-  .mstrip .mdesc{font-size:.72rem;color:var(--ink-soft);margin-top:3px;}
-
-  .gauge-wrap{display:flex;gap:30px;align-items:center;flex-wrap:wrap;}
-  .gauge{position:relative;width:210px;height:210px;flex-shrink:0;}
-  .gauge .gnum{position:absolute;left:0;right:0;bottom:34px;top:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3px;}
-  .gauge .gnum b{font-size:3rem;font-family:var(--display);font-weight:800;line-height:.95;letter-spacing:-.04em;}
-  .gauge .gnum .glabel{font-size:.64rem;color:var(--ink-faint);font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em;}
-  .gauge .gnum .grank{margin-top:7px;font-size:.7rem;font-weight:700;font-family:var(--body);padding:3px 11px;border-radius:999px;letter-spacing:.02em;}
-  .grank.r-top{background:linear-gradient(135deg,#d6f9e6,#bff0d6);color:#0a8c4a;}
-  .grank.r-good{background:linear-gradient(135deg,#e3ecff,#d6e2ff);color:#2a4fd6;}
-  .grank.r-mid{background:linear-gradient(135deg,#fff1d4,#ffe9bf);color:#a86e00;}
-  .grank.r-low{background:linear-gradient(135deg,#ffe6df,#ffd6cb);color:#c43a23;}
-  .grank.r-na{background:var(--bg2);color:var(--ink-faint);}
-
-  .insight-list{display:flex;flex-direction:column;gap:10px;}
-  .insight{display:flex;gap:12px;padding:13px 15px;border-radius:14px;background:rgba(248,250,255,.7);border:1px solid var(--line);border-left:3px solid var(--accent);font-size:.84rem;line-height:1.55;}
-  .insight.warn{border-left-color:var(--warn);}
-  .insight.bad{border-left-color:var(--bad);}
-  .insight.good{border-left-color:var(--good);}
-  .insight .ic{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:8px;background:var(--accent);}
-  .insight.warn .ic{background:var(--warn);}
-  .insight.bad .ic{background:var(--bad);}
-  .insight.good .ic{background:var(--good);}
-  .insight b{font-family:var(--display);}
-
-  .seg-track{display:flex;height:30px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin-top:6px;}
-  .seg-track > div{display:grid;place-items:center;font-size:.7rem;font-weight:700;color:#fff;font-family:var(--mono);transition:flex .5s;min-width:0;overflow:hidden;}
-
-  details.tech{margin-top:10px;}
-  details.tech summary{cursor:pointer;font-size:.8rem;color:var(--accent);font-weight:600;font-family:var(--mono);}
-  details.tech .note{margin-top:8px;}
-  @keyframes floatUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
-  .panel,.scard{animation:floatUp .5s cubic-bezier(.2,.8,.2,1) backwards;}
+/* 3D */
+.gl{position:relative;width:100%;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;margin-inline:auto}
+.gl.grab{cursor:grabbing}
+.gl canvas{display:block;width:100%;height:100%;outline:none}
+.gl-sq{max-width:520px;aspect-ratio:1/1}
+.gl-wide{aspect-ratio:16/10;background:var(--paper);border:2px solid var(--ink)}
+@media(max-width:640px){.gl-wide{aspect-ratio:1/1.08}}
+.gl-tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.3;transform:translate(-50%,-140%);white-space:nowrap;z-index:2}
+.gl-tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px}
+.gl-tools button{font:inherit;font-weight:700;font-size:14px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);padding:8px 14px;cursor:pointer;border-radius:0;min-height:40px}
+.gl-tools button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.gl-tools button:focus-visible,.legend li:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.gl-tools span{font-size:12.5px;color:var(--ink-soft);line-height:1.5;flex-basis:100%}
+.legend li[role="button"]{cursor:pointer}
+.legend li.off{opacity:.38}
+.legend li.on .sw{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.dots .dot,.noren{animation:none}html{scroll-behavior:auto}}
 </style>
-</head>
-<body>
-<div class="wrap">
 
-  <header class="hero">
-    <div>
-      <div class="eyebrow">PERFORMANCE ANALYTICS · 定期テスト 5/19〜</div>
-      <h1>成績分析ダッシュボード</h1>
-      <div class="sub">返却順に <span class="pill">緑＝自分の点 / 平均点</span> を入力 ・ 偏差値/順位/到達度を自動推定 ・ <span id="dateNote"></span></div>
+<header class="hero">
+  <div class="hero-l">
+    <p class="eyebrow">CD07 ／ 探究 11.7 CONCEPT ／ リサーチまとめ</p>
+    <h1>日本食、<br>世界の現在地</h1>
+    <div class="hero-num" aria-label="18.1万店">18.1<b>万店</b></div>
+    <p class="lede">海外にある日本食レストランの数（2025年・農林水産省の推計）。2013年は5.5万店だった。12年で3.3倍になり、2025年にはじめて前回の18.7万店を下回った。</p>
+  </div>
+  <div class="hero-r">
+    <div class="cap">海外の日本食レストラン181個ぶん<small>● 1つ ＝ 約1,000店（2025年）</small></div>
+    <div class="gl gl-sq" id="globe3d" hidden><div class="gl-tip" hidden></div></div>
+    <div class="gl-tools" role="group" aria-label="表示のきりかえ"><button type="button" data-m="sphere" aria-pressed="true">球にする</button><button type="button" data-m="grid" aria-pressed="false">181個ならべる</button><span>ドラッグで回転／点や凡例をタップで地域を強調</span></div>
+    <svg id="heroDots" class="dots" viewBox="0 0 390 420" role="img" aria-label="海外の日本食レストラン約18.1万店を、1,000店ごとの点181個で表した図。アジアが112個、北米29個、欧州19個、その他21個"></svg>
+    <ul class="legend" id="heroLegend"></ul>
+  </div>
+</header>
+
+<section class="band c-ink" id="ketsuron">
+  <div class="in">
+    <span class="kicker">結論</span>
+    <h2 style="font-size:clamp(26px,4vw,44px)">5つにまとめると</h2>
+    <ol class="ketsu" style="margin-top:26px">
+      <li><div class="k-stat">×3.3</div><p>海外の日本食レストランは、2013年の約5.5万店から2025年の約18.1万店へ増えた。定番の外国料理になった。ただし2025年は、調査開始以来はじめて前回より減った。</p></li>
+      <li><div class="k-stat">約6割</div><p>店の約6割はアジアにある。最近伸びたのは中南米・中東・アフリカ・大洋州で、中国が約1万5,000店減って全体を押し下げた。</p></li>
+      <li><div class="k-stat">世界3位</div><p>好きな外国料理では、世界24カ国の平均で3位（71%）。新興6都市の調査では1位だった。好きな理由の1位は味、2位は健康。一方で約4割は「価格が高い」と答えている。</p></li>
+      <li><div class="k-stat">約9割</div><p>全米の日本食店は、約9割が日本人・日系以外のオーナーといわれる（聞き取りベースの数字）。市場は、チェーンや手軽な店と、1人200〜400ドルの高級おまかせに分かれている。</p></li>
+      <li><div class="k-stat">$2〜11</div><p>おにぎりは、寿司・ラーメンの次の候補としてNY・LA・パリ・ロンドンで広がり始めた。値段は1個2〜11ドルで、安い軽食より「健康的でおしゃれなランチ」の位置づけ。<span class="k-read"><b>データからの読み</b>「日本人経営かどうか」で区別するより、「作り方・技能の見える化」で区別するほうが受け入れられやすい。</span></p></li>
+    </ol>
+  </div>
+</section>
+
+<nav class="toc" aria-label="目次">
+  <div class="in"><span>見る場所</span>
+    <a href="#s1">1 店舗数の推移</a><a href="#s2">2 地域・国別</a><a href="#s3">3 人気と理由</a><a href="#s4">4 メニュー</a><a href="#s5">5 チェーンと高級店</a><a href="#s6">6 だれが作る</a><a href="#s7">7 課題</a><a href="#s8">8 アイデアへの効き方</a><a href="#s9">データの確かさ・出典</a>
+  </div>
+</nav>
+
+<!-- 1 推移 -->
+<section id="s1">
+  <div class="band c-blue"><div class="in band-head">
+    <div><span class="kicker">項目1　店舗数の推移</span><h2>12年で3.3倍。<br>そして、初の減少。</h2></div>
+    <div><div class="bigstat" style="color:var(--yellow)">×3.3</div><p class="stat-cap">2013年 約5.5万店 → 2025年 約18.1万店</p></div>
+  </div></div>
+  <div class="in content">
+    <figure class="fig">
+      <div class="cap">海外の日本食レストラン数<small>万店・隔年調査／暖簾の長さが店の数。タップすると中身が出る</small></div>
+      <div class="noren-wrap">
+        <svg id="noren" viewBox="0 0 700 560" role="group" aria-label="2013年から2025年までの海外の日本食レストラン数を暖簾の長さで表した図"></svg>
+        <div class="readout" id="norenRead" aria-live="polite"></div>
+      </div>
+      <p class="src"><span class="tag ok">官公庁推計</span> 農林水産省 輸出・国際局「海外における日本食レストランの概数（推移）」2025年11月公表（外務省調べを集計・隔年）</p>
+    </figure>
+    <figure class="fig" id="towerFig" hidden>
+      <div class="cap">立体で見る<small>ドラッグで回転／柱をタップすると数字が出る。点線は2023年のピーク</small></div>
+      <div class="gl gl-wide" id="tower3d" hidden></div>
+      <div class="readout" id="towerRead" aria-live="polite"></div>
+      <p class="src"><span class="tag ok">官公庁推計</span> 上の暖簾と同じデータ。高さは店の数（万店）。</p>
+    </figure>
+    <div class="read">
+      <div><h3><span>傾向</span>増え続ける時期は終わった</h3>
+        <p>2013〜2019年は2年ごとに1.3〜1.6倍の急成長だった。2021年はコロナで足踏みし、2023年に回復して、2025年に初めて減った。「増え続ける」段階から、「増える地域と減る地域に分かれる」段階に入ったと読める。</p></div>
+      <div><h3><span>理由</span>増えた理由と、減った理由</h3>
+        <ul>
+          <li>増えた背景：2013年12月の和食のユネスコ無形文化遺産登録、健康志向、アニメなどの日本文化、日本のチェーンの進出。農林水産省は2023年調査のアジア増加の理由に「チェーン展開する企業の進出等」を挙げている。</li>
+          <li>減った理由：農林水産省は、アジアの減少の理由に中国の経済停滞などを挙げている。</li>
+        </ul></div>
     </div>
-    <div class="hero-actions">
-      <button class="btn btn-ghost" id="loadDemo">サンプル投入</button>
-      <button class="btn btn-ghost" id="exportTxt">一覧をテキスト出力</button>
-      <button class="btn btn-danger" id="resetAll">入力リセット</button>
-      <button class="btn btn-primary" id="saveBtn">保存</button>
+    <p class="note"><span class="lab">数字の読み方</span>この数字は、現地のWEBサイト・電話帳・ガイドブックなどで「日本食レストラン」と紹介されている店を数えた推計で、経営者の国籍は問わない。2023年に中南米が約2倍になったのは、調査方法の変更（より多くの店を検索できるようになった）も含むと農林水産省が書いている。細かい増減は目安として読む。2006年の約2.4万店は別資料の参考値で、図には入れていない。</p>
+  </div>
+</section>
+
+<!-- 2 地域 -->
+<section id="s2">
+  <div class="band c-red"><div class="in band-head">
+    <div><span class="kicker">項目2　地域別・国別</span><h2>数はアジア。<br>伸びは中東・中南米。</h2></div>
+    <div><div class="bigstat" style="color:var(--yellow)">62<small>%</small></div><p class="stat-cap">アジアが占める割合（約11.2万店／約18.1万店）</p></div>
+  </div></div>
+  <div class="in content">
+    <div class="two">
+      <figure class="fig">
+        <div class="cap">地域別の店舗数<small>2025年／右の倍率は2013年比</small></div>
+        <div class="lgd"><span><i style="background:var(--ink)"></i>2013年の店数</span><span><i style="background:var(--blue)"></i>12年で増えた分</span></div>
+        <div id="regs"></div>
+        <p class="src">チップは2023→2025年の増減。倍率は表の数字から計算。<br><span class="tag ok">官公庁推計</span> 農林水産省「海外における日本食レストランの概数（推移）」2025年</p>
+      </figure>
+      <figure class="fig">
+        <div class="cap">国別の増減<small>2023→2025年／店</small></div>
+        <div id="cts"></div>
+        <p class="src">国名の下は2025年の店舗数。目盛りは±3,000店まで。中国は目盛りを超えるので、途中で切って描いた。<br><span class="tag ok">官公庁推計</span> 農林水産省「国・地域別概数」令和7年</p>
+      </figure>
     </div>
-  </header>
+    <div class="read">
+      <div><h3><span>傾向</span>数は集中、伸びは分散</h3>
+        <ul>
+          <li>数ではアジアが圧倒的。中国1国だけで全体の約3分の1（63,500店）を占める。</li>
+          <li>伸び率は中南米・中東・アフリカが目立つ。もともとの数が少ないので、倍率が大きく見える。</li>
+          <li>北米・欧州は数が多く、伸びは横ばい。定着した市場といえる。</li>
+          <li>欧州でも差がある。英国・オランダ・ドイツは増え、フランス・イタリアは減った。増加数が最大なのはインドネシア（+2,580店）。</li>
+        </ul></div>
+      <div><h3><span>理由</span>農林水産省の説明</h3>
+        <ul>
+          <li>中南米は日本のアニメ等の影響、中東は健康志向、アフリカは食の多様化、大洋州（豪州）は訪日旅行者の増加。</li>
+          <li>中国の減少は経済停滞の影響等。2023年8月からの日本産水産物の輸入停止にも業界紙は触れているが、農林水産省が要因と明言したわけではない。</li>
+          <li>インドネシア・ブラジルは人口が多く、普及が途中なので伸びる余地が大きいのでは、というのは調査メモの推測。</li>
+        </ul></div>
+    </div>
+  </div>
+</section>
 
-  <!-- SUMMARY -->
-  <div class="summary-grid" id="summaryGrid"></div>
+<!-- 3 人気 -->
+<section id="s3">
+  <div class="band c-yel"><div class="in band-head">
+    <div><span class="kicker">項目3　人気と理由</span><h2>世界のトップ3。<br>新興国では、1位。</h2></div>
+    <div><div class="bigstat">3<small>位</small></div><p class="stat-cap">好きな外国料理（24カ国の平均・YouGov 2019年）</p></div>
+  </div></div>
+  <div class="in content">
+    <figure class="fig">
+      <div class="cap">好きな外国料理ランキング<small>食べたことがある人のうち「好き」と答えた割合／24カ国・2万5,000人以上</small></div>
+      <div class="podium">
+        <div class="pod p2"><div class="pod-top"><b>中国料理</b><span>78%</span></div><div class="pod-blk">2</div></div>
+        <div class="pod p1"><div class="pod-top"><b>イタリア料理</b><span>84%</span></div><div class="pod-blk">1</div></div>
+        <div class="pod p3"><div class="pod-top"><b>日本料理</b><span>71%</span></div><div class="pod-blk">3</div></div>
+      </div>
+      <div class="pod-rest"><span>4位 タイ料理<b>70%</b></span><span>5位 フランス料理<b>70%</b></span></div>
+      <p class="src">日本料理を好きな人の割合が特に高かったのは、シンガポール94%、香港93%（日本人自身は94%）。<br><span class="tag">2019年・民間調査</span> YouGov 国際料理調査</p>
+    </figure>
+    <div class="two">
+      <figure class="fig">
+        <div class="cap">1位に日本料理を選んだ人の割合<small>都市別／%</small></div>
+        <p class="avg-cap">破線：6都市の平均 38.4%</p>
+        <div id="cities"></div>
+        <p class="src"><span class="tag weak">2013年の古い調査</span> ジェトロ「日本食品に対する海外消費者アンケート調査（6都市比較編）」2014年3月。6都市・計3,000人</p>
+      </figure>
+      <figure class="fig">
+        <div class="cap">日本料理が好きな理由<small>複数回答／%</small></div>
+        <div id="reasons"></div>
+        <p class="src">好きな理由は6都市の合計1,988人への質問。「価格が高い」は同じ報告書のまとめにある表現。<br><span class="tag weak">2013年の古い調査</span> ジェトロ 2014年3月</p>
+      </figure>
+    </div>
+    <div class="read">
+      <div><h3><span>傾向</span>「世界一」ではなく「トップ3」</h3>
+        <p>「日本料理が1位」は東南アジア・新興国で強い。世界全体の平均では3位。正確な言い方は「世界トップ3の人気料理」になる。2012年の別調査（7カ国・地域）でも、米国を除く6カ国・地域で日本料理が1位、米国は3位（イタリア、中国に次ぐ）だった。</p></div>
+      <div><h3><span>理由</span>味と健康のイメージ</h3>
+        <ul>
+          <li>味の良さと、健康に配慮したイメージ（だしで動物性油脂が少ない、栄養バランスがよい、と農林水産省の資料も強調）。</li>
+          <li>洗練・高級感のイメージ。バンコク、ホーチミンで目立つ。</li>
+          <li>アニメ・マンガが入り口になっている（農林水産省の資料が、JFOODOの2023年12月〜2024年1月の調査を引用）。</li>
+        </ul></div>
+    </div>
+    <p class="note"><span class="lab">数字の読み方</span>ジェトロの2つの調査は2012〜2013年のもので、10年以上前のデータ。農林水産省は2025年7月の資料でもまだ2014年のジェトロ調査を使っていて、同じ設計の新しい公的ランキングは今回の調査では見つからなかった。対象は日本食を食べたり買ったりしたことがある人なので、日本料理に有利な結果が出やすい。サンパウロは日本料理30.8%でイタリア料理41.4%に次ぐ2位、ドバイはインド28.2%、中国15.2%、イタリア12.8%に次ぐ4位（タイと同率）。</p>
+  </div>
+</section>
 
-  <!-- PRO ANALYSIS -->
-  <div class="panel">
-    <h2><span class="dot"></span>総合パフォーマンス分析</h2>
-    <p class="hint">合計偏差値ゲージ・上級指標・自動インサイトをリアルタイム算出。</p>
-    <div class="gauge-wrap">
-      <div class="gauge">
-        <canvas id="gaugeChart"></canvas>
-        <div class="gnum">
-          <b id="gaugeVal">—</b>
-          <span class="glabel">総合偏差値</span>
-          <span class="grank r-na" id="gaugeRank">未入力</span>
+<!-- 4 メニュー -->
+<section id="s4">
+  <div class="band c-ink"><div class="in band-head">
+    <div><span class="kicker">項目4　人気メニューとおにぎり</span><h2>寿司とラーメンの次に、<br>来ている一品</h2></div>
+    <div><div class="bigstat" style="color:var(--yellow);font-size:clamp(52px,8vw,100px)">$2〜11</div><p class="stat-cap">海外のおにぎり1個の値段（LA〜NY）</p></div>
+  </div></div>
+  <div class="in content">
+    <div class="two">
+      <figure class="fig">
+        <div class="cap">ミシュラン星付き74店のうち<small>ニューヨーク（ミシュランガイド2024）</small></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px">
+          <svg id="michelin" viewBox="0 0 300 240" style="max-width:340px" role="img" aria-label="74店のうち19店が日本食店"></svg>
+          <div><span class="bignum" style="color:var(--red-ink)">19<small>店が日本食</small></span><p class="src" style="margin-top:4px">74店のうち約4分の1。<br><span class="tag ok">公的機関の報告</span> ジェトロ（JFOODO）ニューヨーク現地レポート 2025年3月</p></div>
         </div>
+      </figure>
+      <div style="display:grid;gap:14px;align-content:start">
+        <div class="cap" style="margin-bottom:0">人気のメニューは</div>
+        <p>NYの二大人気ジャンルは寿司とラーメン（ジェトロ 2025年3月）。2014年の6都市調査でも、寿司・刺身が全都市で1位で、天ぷらやラーメンが続いた。2013年の7カ国・地域の調査では、寿司・刺身、焼き鳥、天ぷらが定番で、アジアと米国ではラーメンも高評価だった。</p>
+        <p>その次の候補として、コロナ後に伸びたのがおにぎり。持ち運べて、ハンバーガーやピザより健康的、という理由でNYで人気が一気に高まった。</p>
       </div>
-      <div style="flex:1;min-width:280px">
-        <div class="metric-strip" id="metricStrip"></div>
+    </div>
+    <figure class="fig">
+      <div class="cap">おにぎり1個の値段<small>ドル／LA・NY</small></div>
+      <svg id="ladder" viewBox="0 0 700 220" style="max-width:820px" role="img" aria-label="LAの日系スーパーで2〜3ドル、高所得層向けスーパーで6ドル、NYの専門店で11ドル"></svg>
+      <p class="src"><span class="tag ok">公的機関の報告</span> ジェトロ ビジネス短信 2025年3月（LA）、ジェトロ（JFOODO）NY現地レポート 2025年3月（NYの店はウナギおにぎり）</p>
+    </figure>
+    <figure class="fig">
+      <div class="cap">味の2つの方向<small>日本そのまま／現地アレンジ</small></div>
+      <div class="flav">
+        <div class="a"><h4>日本そのまま</h4><div class="big">紅さけ</div><p>日本人経営の専門店「おむすび権兵衛」（パリ・NYなど海外4店）で、3カ国共通の一番人気。</p></div>
+        <div><h4>現地アレンジ</h4>
+          <ul>
+            <li><b>米国</b> スパム、スパイシーチキン</li>
+            <li><b>フランス</b> ツナマヨ</li>
+            <li><b>パリおにぎり</b> サーモン・クリームチーズ・生ハム・アボカド。農林水産省が現地アレンジの例として紹介</li>
+            <li><b>上海のローソン</b> オルレアン風鶏もも肉（8.9元）など現地味が上位</li>
+          </ul></div>
       </div>
-    </div>
-    <div style="margin-top:22px">
-      <div style="font-size:.82rem;font-weight:700;font-family:var(--display);margin-bottom:4px">学習時間の推奨配分（弱点ほど厚く）</div>
-      <div class="seg-track" id="allocTrack"></div>
-    </div>
-    <div class="insight-list" id="insightList" style="margin-top:22px"></div>
-  </div>
-
-  <!-- INPUT TABLE -->
-  <div class="panel">
-    <h2><span class="dot"></span>科目別 詳細分析（1科目9項目）</h2>
-    <p class="hint">緑セル＝自分の点(F)・平均点(G)を入力。青セル＝満点(E)・最高点(O)・学年人数は補助入力（任意）。それ以外は全自動。</p>
-    <div class="legend">
-      <span><i class="swatch sw-green"></i>手入力：自分の点・平均点</span>
-      <span><i class="swatch sw-blue"></i>補助入力：満点・最高点</span>
-      <span>そのほかは自動計算</span>
-      <span>学年人数 <input class="cell blue" id="population" value="164" style="width:64px"> 人</span>
-    </div>
-    <div class="table-scroll">
-      <table id="mainTable">
-        <thead>
-          <tr>
-            <th>順</th><th>科目</th>
-            <th>満点<br><small>E</small></th>
-            <th>自分の点<br><small>F</small></th>
-            <th>平均点<br><small>G</small></th>
-            <th>最高点<br><small>O・任意</small></th>
-            <th>得点率<br><small>H</small></th>
-            <th>平均との差<br><small>I</small></th>
-            <th>σ推定<br><small>J</small></th>
-            <th>推定偏差値<br><small>K</small></th>
-            <th>上位%/順位<br><small>L</small></th>
-            <th>到達度<br><small>M</small></th>
-            <th>平均比<br><small>N</small></th>
-            <th>ひとこと分析<br><small>P</small></th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-        <tfoot>
-          <tr id="footRow"></tr>
-          <tr id="footKokugo"></tr>
-        </tfoot>
-      </table>
-    </div>
-    <div class="note">σ推定 = (満点−平均)÷2、推定偏差値 = 50 + 10×(点−平均)÷σ、順位 = 学年人数×(1−正規分布累積)。
-    すべて「学年が正規分布・満点≒平均+2σ」という仮定の推定値です。実際の標準偏差は学校しか持っていないため傾向把握用とお考えください。</div>
-  </div>
-
-  <!-- GOALS -->
-  <div class="panel">
-    <h2><span class="dot"></span>目標点 & 達成度ゲージ</h2>
-    <p class="hint">各科目の目標点を入れると、現在の点との達成度を可視化します。</p>
-    <div id="goalArea"></div>
-  </div>
-
-  <!-- TOP3 / WORST3 -->
-  <div class="grids-2">
-    <div class="panel">
-      <h2><span class="dot"></span>武器科目 TOP3</h2>
-      <p class="hint">平均との差が大きい順。得点源です。</p>
-      <ul class="rank-list" id="topList"></ul>
-    </div>
-    <div class="panel">
-      <h2><span class="dot"></span>弱点科目 TOP3 & 復習リンク</h2>
-      <p class="hint">平均との差が小さい順。最優先で復習を。</p>
-      <ul class="rank-list" id="worstList"></ul>
+      <p class="src"><span class="tag weak">民間記事・報道</span> Fujisan Trends の取材記事、グルメWatch（記事の年は要確認）、農林水産省 2025年7月資料。発表で数字を使うなら、一次資料を確かめる</p>
+    </figure>
+    <figure class="fig">
+      <div class="cap">広がりかた<small>都市ごとのひとこと</small></div>
+      <div class="cards">
+        <div class="card"><h4>ニューヨーク</h4><p>コロナ禍で人気が一気に高まった。ブルックリンのフードコートの店に長い行列ができた。</p><span class="tag ok">公的機関の報告</span></div>
+        <div class="card"><h4>ロサンゼルス</h4><p>スーパーで連日完売し、専門店に行列ができた。自分で握るワークショップも人気。</p><span class="tag ok">公的機関の報告</span></div>
+        <div class="card"><h4>ロンドン</h4><p>マークス＆スペンサー、ウェイトローズなどのスーパーで売られている。</p><span class="tag weak">報道（本文は有料・要約で確認）</span></div>
+        <div class="card"><h4>香港</h4><p>日本人経営のおにぎり専門店「華御結」は130店以上。</p><span class="tag weak">民間記事</span></div>
+        <div class="card"><h4>中国</h4><p>ローソンの海外店舗は2024年12月末で計7,432店（中国6,552店）。中国全土で統一仕様のおにぎりを発売した。</p><span class="tag weak">報道</span></div>
+        <div class="card"><h4>SNS</h4><p>おにぎり協会はAFP通信に、ファンのネット投稿が新しい人気に大きな役割を果たしたと話した（2024年2月）。#onigiri の投稿は多いが、公的な統計はなかった。</p><span class="tag weak">報道</span></div>
+      </div>
+    </figure>
+    <div class="read">
+      <div><h3><span>傾向</span>安い軽食ではない</h3>
+        <ul>
+          <li>寿司・ラーメンが二大定番で、おにぎりは「次の候補」として都市部で急に伸び始めた段階。</li>
+          <li>日本そのままの味（紅さけ）と、現地アレンジの両方が売れている。</li>
+          <li>海外のおにぎりは日本より高い。2〜11ドルで、パリは2〜4ユーロ前後。「健康的でおしゃれなランチ」として売られている。</li>
+        </ul></div>
+      <div><h3><span>理由</span>始めやすく、選べる</h3>
+        <ul>
+          <li>片手で食べられる、グルテンフリー、具を選べる、写真映えする。SNS向き。</li>
+          <li>寿司と違って職人技術や生魚がいらないので、店も客も始めやすい。</li>
+          <li>外食費の高騰（特に米国・欧州）で、レストランより安い昼食が求められている。</li>
+        </ul></div>
     </div>
   </div>
+</section>
 
-  <!-- CHARTS -->
-  <div class="grids-2">
-    <div class="panel"><h2><span class="dot"></span>得点率レーダー</h2><div class="chartbox"><canvas id="radarChart"></canvas></div></div>
-    <div class="panel"><h2><span class="dot"></span>自分の点 vs 平均点</h2><div class="chartbox"><canvas id="barChart"></canvas></div></div>
+<!-- 5 チェーンと高級 -->
+<section id="s5">
+  <div class="band c-blue"><div class="in band-head">
+    <div><span class="kicker">項目5　チェーンと高級店</span><h2>安くて手軽。<br>高くて特別。</h2></div>
+    <div><div class="bigstat" style="color:var(--yellow)">×72</div><p class="stat-cap">ゼンショーHDの海外店舗数（2015年頃 147店 → 10,521店）</p></div>
+  </div></div>
+  <div class="in content">
+    <figure class="fig">
+      <div class="cap">日本の外食チェーンの海外店舗数<small>2015年頃 → 最新／目盛りは10倍ごとの対数</small></div>
+      <div id="chain" class="chain"></div>
+      <div style="max-width:640px;margin-top:22px">
+        <p style="font-size:14.5px;font-weight:700;line-height:1.7">ゼンショーHDの海外外食 10,521店（2025年3月末）の内訳</p>
+        <div class="split" role="img" aria-label="持ち帰り寿司9,515店、その他1,006店"><i style="width:90.4%">持ち帰り寿司 9,515店（約9割）</i><i style="width:9.6%"></i></div>
+        <div class="cert-l"><span><i style="background:var(--blue)"></i>持ち帰り寿司（現地フランチャイズ中心）</span><span><i style="background:var(--soft)"></i>それ以外 1,006店</span></div>
+      </div>
+      <p class="src">決算期が会社ごとに違う（吉野家の最新は2025年12月末、ゼンショー・トリドールの2015年は3月末、壱番屋は2026年2月末、力の源は2024年12月末）。一部は報道・転載サイト経由。ゼンショーは2025年度からの3年間で海外に3,000店超を出す計画で、これは実績ではない。<br><span class="tag ok">企業IR</span> 各社のIR資料（吉野家HD、ゼンショーHD、トリドールHD、壱番屋、力の源HD）</p>
+    </figure>
+    <figure class="fig">
+      <div class="cap">価格の物差し<small>ドル／1人あたり・米国／目盛りは0〜400ドルの等間隔</small></div>
+      <div id="ruler" style="max-width:820px"></div>
+      <p class="src"><span class="tag ok">公的機関の報告</span> ジェトロ（JFOODO）NY現地レポート 2025年3月（おまかせ）、ジェトロ「2022年度 米国における日本食レストラン動向調査」2023年3月（ランチ）。高級おまかせは食事代のみ</p>
+    </figure>
+    <div class="read">
+      <div><h3><span>傾向</span>真ん中が細っている</h3>
+        <ul>
+          <li>日本のチェーンの海外展開は、この10年で大きく伸びた。吉野家は649→1,035店、トリドールは102→924店。</li>
+          <li>市場は「安くて手軽（チェーン、手巻き寿司、ポケ丼、おにぎり）」と「高くて特別（おまかせ、ミシュラン）」に分かれ、どちらも伸びている。何でもある日本食レストランは、専門店化に押されている（ジェトロNY）。</li>
+          <li>手巻き寿司専門店やポケ丼専門店は、寿司職人がいなくても米国人が参入しやすいので増えている。</li>
+        </ul></div>
+      <div><h3><span>理由</span>国内の頭打ちと物価高</h3>
+        <ul>
+          <li>日本国内は人口減少で出店や値上げの余地が小さく、外食企業が海外で稼ぐ方向に動いている（日本経済新聞の報道）。</li>
+          <li>物価高で、需要が「安い店」と「特別な日の贅沢」に分かれやすい（ジェトロNY）。</li>
+          <li>日本産米を使うのは、一般的に高級日本食レストランに限られる（ジェトロ 2023年）。</li>
+        </ul></div>
+    </div>
+    <p class="note"><span class="lab">注意</span>「日本のチェーン」でも、店を運営しているのは現地の人というケースが多い。「日本人経営の店が何店から何店に増減したか」を示す公的な統計は、今回の調査では見つからなかった。農林水産省の店舗数調査は経営者の国籍を区別していない。</p>
   </div>
-  <div class="grids-2">
-    <div class="panel"><h2><span class="dot"></span>推定偏差値ライン（50＝平均）</h2><div class="chartbox"><canvas id="hensaChart"></canvas></div></div>
-    <div class="panel"><h2><span class="dot"></span>平均との差（＋＝上回り）</h2><div class="chartbox"><canvas id="diffChart"></canvas></div></div>
+</section>
+
+<!-- 6 だれが作る -->
+<section id="s6">
+  <div class="band c-red"><div class="in band-head">
+    <div><span class="kicker">項目6　日本人経営ではない店</span><h2>作っているのは、<br>日本人とは限らない。</h2></div>
+    <div><div class="bigstat" style="color:var(--yellow)">約9割</div><p class="stat-cap">全米の日本食店で、日本人・日系以外のオーナーといわれる割合（伝聞）</p></div>
+  </div></div>
+  <div class="in content">
+    <div class="who-grid">
+      <figure class="fig">
+        <div class="cap">全米の日本食レストラン<small>2022年12月</small></div>
+        <div class="bignum">23,064<small>軒</small></div>
+        <p style="font-size:14.5px;margin:2px 0 14px">1992年は3,051軒。30年で7.6倍。</p>
+        <svg id="hund" viewBox="0 0 300 300" style="max-width:330px" role="img" aria-label="100軒のうち約90軒が日本人・日系以外のオーナーといわれる"></svg>
+        <div class="ld"><span><i class="h"></i>日本人・日系以外 約9割（といわれている）</span><span><i style="background:var(--ink)"></i>日本人・日系 約1割</span></div>
+        <p class="src"><span class="tag weak">伝聞</span> ジェトロ「2022年度 米国における日本食レストラン動向調査」2023年3月。正式な集計ではない。NY現地レポート（2025年3月）の「日本食ビジネスに関わる人の7割以上が日本人ではない」も、ある貿易会社への聞き取り</p>
+      </figure>
+      <figure class="fig">
+        <div class="cap">ワシントン周辺の日本食レストラン33店<small>経営者の出身</small></div>
+        <svg id="thirty" viewBox="0 0 330 100" role="img" aria-label="33店のうち中国系12、韓国系12、日本・日系6、その他3"></svg>
+        <div class="ld"><span><i style="background:var(--red)"></i>中国系 12</span><span><i style="background:var(--blue)"></i>韓国系 12</span><span><i style="background:var(--ink)"></i>日本・日系 6</span><span><i style="background:var(--soft)"></i>その他 3</span></div>
+        <p class="src"><span class="tag weak">小さなサンプル</span> ワシントン・ポストの調査（2016年9月、デイリーリパブリック紙に転載）。「その他」は33店から3グループを引いた残り。農林水産省の委託調査（平成27年度・北米）も、経営者のほとんどが中国・韓国系と書いている</p>
+        <div class="cap" style="margin-top:30px">アジア系の人が参入する理由<small>ジェトロの調査が挙げる6つ</small></div>
+        <ul class="tiles">
+          <li><b>調理が簡単</b>と思われている</li>
+          <li><b>機械で補える</b>寿司ロボットなど</li>
+          <li><b>似た食材</b>魚・豆腐・お茶</li>
+          <li><b>高く売れる</b>寿司ランチ20〜30ドル、タイ・ベトナム料理のランチは8〜10ドル</li>
+          <li><b>設備投資が少ない</b></li>
+          <li><b>先入観</b>アジア系の顔のほうが「日本食らしい」と感じられる</li>
+        </ul>
+      </figure>
+    </div>
+    <div class="two-col-list">
+      <div><h4>広げた面（現地・業界側）</h4>
+        <ul>
+          <li>ジェトロは、アジア系の経営者が日本食レストランのすそ野を広げたと評価している。</li>
+          <li>テキサス州やフロリダ州では、米国人オーナーが米国人向けに開く店が、新しい地域へ日本食を広げている。</li></ul></div>
+      <div class="w"><h4>心配な面（日本人側）</h4>
+        <ul>
+          <li>ワシントンD.C.の寿司店オーナーは、良い日本料理を作る日本人以外のシェフは多いとしつつ、価格競争と急拡大で品質と評判が下がることを心配している。</li>
+          <li>十分な修業をしないまま店を開く人が多い、という声がある。ジェトロも、生魚の衛生管理が不十分な店と、食品衛生の事故の事例を挙げている。</li></ul></div>
+    </div>
+    <figure class="fig">
+      <div class="cap">国の考え方の変化<small>「国籍で決める」から「技能で底上げする」へ</small></div>
+      <div class="tl">
+        <div><div class="yr">2006</div><h4>「本物の日本食店」を認証する案</h4><p>農林水産省が制度を発表すると、米国メディアから「スシポリス」と批判された。国内でも国会議員が関連予算2億7,600万円に反対した。その後、認証は「推奨」に変わり、普及支援へ方針が変わった。</p></div>
+        <div><div class="yr">2016</div><h4>調理技能の認定ガイドライン</h4><p>農林水産省が「海外における日本料理の調理技能の認定に関するガイドライン」を作った。外国人料理人の技能を、民間団体が認定する仕組み。</p></div>
+        <div><div class="yr">2025</div><h4>認定者は3,618名</h4><p>2025年9月30日時点。認定団体JCAAのサイトの数字で、農林水産省の一次資料では未確認。</p>
+          <div class="cert" role="img" aria-label="ゴールド26名、シルバー1,215名、ブロンズ2,377名"><i style="width:.72%;background:var(--yellow)"></i><i style="width:33.58%;background:var(--soft)"></i><i style="width:65.7%;background:#a8683a"></i></div>
+          <div class="cert-l"><span><i style="background:var(--yellow)"></i>ゴールド 26</span><span><i style="background:var(--soft)"></i>シルバー 1,215</span><span><i style="background:#a8683a"></i>ブロンズ 2,377</span></div></div>
+      </div>
+    </figure>
+    <div class="read">
+      <div><h3><span>傾向</span>多数派は日本人以外</h3>
+        <p>日本人以外の経営は例外ではなく、多数派。米国では少なくとも7〜9割とされる。日本の政策は、国籍で本物かどうかを決める方向から、技能と知識を認定して底上げする方向に変わっている。</p></div>
+      <div><h3><span>理由</span>人口と利益率</h3>
+        <ul>
+          <li>日本食は単価を高くできて、利益が出やすい。日本からの移民が少ない一方、中国・韓国系の移民は多いという人口の事情もある。</li>
+          <li>国籍で線を引くと「排他的だ」と反発される。2006年に実際に起きた。</li>
+        </ul></div>
+    </div>
   </div>
+</section>
 
-  <!-- NORMAL DISTRIBUTION -->
-  <div class="panel">
-    <h2><span class="dot"></span>偏差値の正規分布カーブ</h2>
-    <p class="hint">学年を正規分布と仮定した釣鐘曲線。自分の総合偏差値の位置と、上位何%・推定順位を可視化します。</p>
-    <div class="chartbox" style="height:300px;max-width:760px;margin:0 auto"><canvas id="normChart"></canvas></div>
-    <div id="normCaption" style="text-align:center;font-size:.82rem;color:var(--ink-soft);margin-top:10px;font-family:var(--mono)"></div>
+<!-- 7 課題 -->
+<section id="s7">
+  <div class="band c-yel"><div class="in band-head">
+    <div><span class="kicker">項目7　広まったあとの課題</span><h2>広まるほど、<br>出てくる問い。</h2></div>
+    <div><div class="bigstat">5<small>つの問い</small></div><p class="stat-cap">本物らしさ／価格／衛生／市場の安定／イメージのずれ</p></div>
+  </div></div>
+  <div class="in content">
+    <div>
+      <div class="issue"><h3>本物らしさ</h3><p>寿司と韓国焼肉を同じメニューに載せる店などを「本物ではない」とする議論が、2006年にあった（NBC／ワシントン・ポスト報道）。一方、カリフォルニアロールや「パリおにぎり」のような現地アレンジを、農林水産省は2025年の資料で肯定的に紹介している。</p></div>
+      <div class="issue"><h3>価格</h3><p>約4割が「価格が高い」と答えた（ジェトロ 2014年）。日本産米を使うのは主に高級店（ジェトロ 2023年）。LAで6ドルのおにぎりは「やや高額」という声があった（ジェトロ 2025年）。</p></div>
+      <div class="issue"><h3>食品衛生</h3><p>生魚の衛生管理が不十分な店があり、食品衛生の事故が起きた事例がある（ジェトロ 2023年）。</p></div>
+      <div class="issue"><h3>市場の不安定さ</h3><p>中国は約1万5,000店減った。NYでは家賃・物価・人件費の高騰で閉店する店もある（ジェトロNY 2025年）。</p></div>
+      <div class="issue"><h3>イメージのずれ</h3><p>米国人の自炊は麺類が中心で、炊飯器を持っていない人が多く、「ごはん＋おかず」の日本の食卓は再現しにくい（ジェトロNY 2025年）。「日本食＝寿司」というイメージも根強い。</p></div>
+    </div>
+    <div class="read">
+      <div><h3><span>傾向</span>問いの中身が変わった</h3>
+        <p>広まるほど「本物かどうか」「安全かどうか」「高いか安いか」が問題になる。「本物かどうか」は、日本側の考え方が「取り締まる」から「アレンジを認め、技能で支える」に変わりつつある。</p></div>
+      <div><h3><span>理由</span>人の育成と輸入コスト</h3>
+        <ul>
+          <li>料理人の育成が、店の急増に追いついていない。</li>
+          <li>輸入のコスト（関税・輸送）と現地の物価で、日本産の食材が高くなる。</li>
+        </ul></div>
+    </div>
   </div>
+</section>
 
-  <!-- GOAL DUMBBELL -->
-  <div class="panel">
-    <h2><span class="dot"></span>目標ダンベルチャート</h2>
-    <p class="hint">現在点（●）から目標点（○）への距離。線が長いほど、達成までの伸びしろが大きい科目です。</p>
-    <div id="dumbbell"></div>
+<!-- 8 アイデア -->
+<section id="s8" class="band c-blue">
+  <div class="in">
+    <span class="kicker">項目8　アイデアへの効き方</span>
+    <h2 style="font-size:clamp(28px,4.6vw,56px)">チームのアイデアに、<br>データはどう効くか</h2>
+    <p style="margin-top:16px;max-width:40em;font-size:15.5px">10/31時点のアイデアは「チェーン店か安価なものを増やす／日本人経営と区別」。リサーチの数字を当てると、次のように分かれる。</p>
+    <div class="idea-grid">
+      <div class="tw"><h3><span>追い風</span>裏づけがあること</h3>
+        <ul>
+          <li>日本のチェーンの海外店舗は大きく伸びている（吉野家 649→1,035店、ゼンショー 147→1万超、トリドール 102→924店）。</li>
+          <li>物価高で、手軽で安い日本食（手巻き寿司、ポケ丼、おにぎり）が増えている（ジェトロNY 2025年）。</li>
+          <li>約4割が「価格が高い」と答えている。安いものを増やす余地はある。</li>
+          <li>日本人以外の経営が多数派なので、「だれが、どう作っているか」を見えるようにする意味はある。</li>
+        </ul></div>
+      <div class="hw"><h3><span>見直し</span>ぶつかること</h3>
+        <ul>
+          <li>高級店も伸びている。NYのおまかせは1人200〜400ドルで、ミシュランの星付き74店の19店が日本食。「安さ」だけに絞ると、特別な体験を取りこぼす。</li>
+          <li>「日本人経営と区別」は反発を招いた例がある（2006年）。区別の基準は国籍より、技能・食材・衛生の見える化が安全。</li>
+          <li>チェーン＝日本人経営ではない。海外店舗の多くは現地のフランチャイズ中心。</li>
+          <li>おにぎりは海外で安いものではない（2〜11ドル）。</li>
+          <li>店舗数は2025年に初めて減った。伸びている地域（中南米・中東・インドネシアなど）を絞る視点が要る。</li>
+        </ul></div>
+    </div>
+    <div class="next">
+      <h3>追加で調べるとよいこと</h3>
+      <ol>
+        <li><b>新しい人気調査</b>ジェトロやJFOODOの2020年以降の国別消費者調査を探し、2014年のデータが今も通用するか確かめる。</li>
+        <li><b>現地の価格と具</b>パリ・NY・ロンドン・バンコクの専門店とコンビニのメニュー表（価格・具・売れ筋）を公式サイトで集め、比較表にする。</li>
+        <li><b>自分たちのアンケート</b>海外出身の人や留学生に「日本人が作ったと聞くと味の感じ方が変わるか」「いくらまで払うか」を聞き、2/19で使える一次データにする。</li>
+      </ol>
+    </div>
   </div>
+</section>
 
-  <!-- STUDY LINK -->
-  <div class="panel">
-    <h2><span class="dot"></span>復習リソース対応表</h2>
-    <p class="hint">各科目のデータファイル・出題傾向のメモ。弱点科目を上のリンクからここへ。</p>
-    <div class="grids-3" id="linkArea"></div>
+<!-- 9 確かさ・出典 -->
+<section id="s9">
+  <div class="in content" style="padding-block:clamp(44px,7vw,88px)">
+    <div>
+      <div class="cap">データの確かさ</div>
+      <div class="trust">
+        <div><h4><span class="tag ok">官公庁推計</span></h4><p>農林水産省の店舗数、各社のIR資料、ジェトロの現地レポートなど。数え方や調査方法の注意は本文に書いた。</p></div>
+        <div><h4><span class="tag">古い・民間調査</span></h4><p>ジェトロの人気ランキング（2012〜2013年）、YouGov（2019年）。傾向は読めるが、今の数字とは限らない。</p></div>
+        <div><h4><span class="tag weak">伝聞・民間記事</span></h4><p>「約9割が非日本人経営」「7割以上が日本人ではない」、Fujisan Trendsなどの記事。発表で使うときは、一次資料を確かめる。</p></div>
+      </div>
+      <ul class="cave" style="margin-top:22px">
+        <li>農林水産省の店舗数は電話帳・WEBによる推計で、2023年には調査方法の変更もあった。</li>
+        <li>チェーン各社の数字は決算期が違う。一部は報道・転載サイト経由。</li>
+        <li>ゼンショーの3,000店出店は計画で、実績ではない。</li>
+      </ul>
+    </div>
+    <div>
+      <div class="cap">主な出典</div>
+      <ul class="srcs">
+        <li>農林水産省「海外における日本食レストランの概数（推移）」<br><a href="https://www.maff.go.jp/j/shokusan/eat/attach/pdf/160328_shokub-22.pdf" target="_blank" rel="noopener">https://www.maff.go.jp/j/shokusan/eat/attach/pdf/160328_shokub-22.pdf</a></li>
+        <li>農林水産省「国・地域別概数」令和7年<br><a href="https://www.maff.go.jp/j/shokusan/eat/attach/pdf/160328_shokub-21.pdf" target="_blank" rel="noopener">https://www.maff.go.jp/j/shokusan/eat/attach/pdf/160328_shokub-21.pdf</a></li>
+        <li>ジェトロ「日本食品に対する海外消費者アンケート調査（6都市比較編）」2014年3月<br><a href="https://www.jetro.go.jp/ext_images/jfile/report/07001590/compare_6cities_rev.pdf" target="_blank" rel="noopener">https://www.jetro.go.jp/ext_images/jfile/report/07001590/compare_6cities_rev.pdf</a></li>
+        <li>YouGov 国際料理調査 2019年<br><a href="https://yougov.com/articles/22640-italian-food-worlds-most-popular-indian-cuisine-ra" target="_blank" rel="noopener">https://yougov.com/articles/22640-italian-food-worlds-most-popular-indian-cuisine-ra</a></li>
+        <li>ジェトロ（JFOODO）ニューヨーク現地レポート 2025年3月<br><a href="https://www.jetro.go.jp/ext_images/jfoodo/archive/fm_report/202503-5_ny.pdf" target="_blank" rel="noopener">https://www.jetro.go.jp/ext_images/jfoodo/archive/fm_report/202503-5_ny.pdf</a></li>
+        <li>ジェトロ「2022年度 米国における日本食レストラン動向調査」2023年3月<br><a href="https://www.jetro.go.jp/ext_images/_Reports/02/2023/60677c66b878273d/pf_lag_2303.pdf" target="_blank" rel="noopener">https://www.jetro.go.jp/ext_images/_Reports/02/2023/60677c66b878273d/pf_lag_2303.pdf</a></li>
+        <li>ジェトロ ビジネス短信 2025年12月9日（店舗数の減少）<br><a href="https://www.jetro.go.jp/biznews/2025/12/5b3b792ffec5ac1e.html" target="_blank" rel="noopener">https://www.jetro.go.jp/biznews/2025/12/5b3b792ffec5ac1e.html</a></li>
+        <li>ジェトロ ビジネス短信 2025年3月（LAのおにぎり）<br><a href="https://www.jetro.go.jp/biznews/2025/03/72d6a353a29cd883.html" target="_blank" rel="noopener">https://www.jetro.go.jp/biznews/2025/03/72d6a353a29cd883.html</a></li>
+        <li>農林水産省「日本食の魅力と今後の展開方向」2025年7月<br><a href="https://www.maff.go.jp/j/keikaku/syokubunka/attach/pdf/jpfoodexpo-1.pdf" target="_blank" rel="noopener">https://www.maff.go.jp/j/keikaku/syokubunka/attach/pdf/jpfoodexpo-1.pdf</a></li>
+        <li>農林水産省 海外における日本料理の調理技能の認定<br><a href="https://www.maff.go.jp/j/shokusan/syokubun/tyori.html" target="_blank" rel="noopener">https://www.maff.go.jp/j/shokusan/syokubun/tyori.html</a></li>
+        <li>ゼンショーHD IR資料<br><a href="https://www.zensho.co.jp/jp/ir/resource/pdf/JP20260512a.pdf" target="_blank" rel="noopener">https://www.zensho.co.jp/jp/ir/resource/pdf/JP20260512a.pdf</a></li>
+        <li>トリドールHD IR資料<br><a href="https://pdf.irpocket.com/C3397/YpwX/KmyB/zwxE.pdf" target="_blank" rel="noopener">https://pdf.irpocket.com/C3397/YpwX/KmyB/zwxE.pdf</a></li>
+        <li>吉野家HD CORPORATE REPORT 2015<br><a href="http://www.yoshinoya-holdings.com/file/ir/dl/cp2015.pdf" target="_blank" rel="noopener">http://www.yoshinoya-holdings.com/file/ir/dl/cp2015.pdf</a></li>
+        <li>壱番屋 IR 業績ハイライト<br><a href="https://www.ichibanya.co.jp/comp/ir/finance/highlight/graph01.html" target="_blank" rel="noopener">https://www.ichibanya.co.jp/comp/ir/finance/highlight/graph01.html</a></li>
+      </ul>
+    </div>
   </div>
-
-</div>
-
-<div class="toast" id="toast">保存しました</div>
+</section>
+<footer><div class="in">CD07 リサーチまとめ ／ 2026年11月7日 ／ 数字は調査メモ（出典付き）から作成。推計・伝聞・古いデータには、その都度ラベルを付けた。</div></footer>
 
 <script>
-/* ===== 科目マスタ（表示順）。満点はプロジェクト指定の配点を初期値に。 ===== */
-const SUBJECTS = [
-  {key:'math_a', name:'数学甲', short:'数甲', full:100, hint:'y=ax²中心。因数分解・展開も基本問題で出る。高校入試傾向。', files:['math_a-data.txt']},
-  {key:'math_b', name:'数学乙', short:'数乙', full:100, hint:'円周角の定理・逆、外心、証明。補助線が難解。', files:['math_b-data.txt']},
-  {key:'kokugo_a', name:'国語甲', short:'国甲', full:80, hint:'握手・間の文化。記述の型(立場→根拠→例→まとめ)。', files:['kokugokou-note.txt']},
-  {key:'kokugo_b', name:'国語乙', short:'国乙', full:20, hint:'格助詞・副助詞・終助詞・接続助詞などの文法。', files:['（範囲外データ）']},
-  {key:'sci_butsuri', name:'理科1物理', short:'理物', full:50, hint:'浮力・水圧・力の合成。数値計算を素早く。満点狙い。', files:['science_butsuri-data.txt']},
-  {key:'sci_kagaku', name:'理科1化学', short:'理化', full:50, hint:'原子構造・イオン式/名・電離式。表穴埋め10点。電気分解は出ない。', files:['science_kagaku-data.txt','science_kagaku-jyugyouside_plint.txt']},
-  {key:'sci_2', name:'理科2', short:'理2', full:100, hint:'染色体・細胞分裂・減数分裂・メンデルの法則(3:1)。', files:['science_2-data.txt']},
-  {key:'koumin', name:'公民', short:'公民', full:50, hint:'情報化・グローバル化・少子高齢化のキーワード穴埋め。', files:['koumin-data.txt']},
-  {key:'history', name:'歴史', short:'歴史', full:50, hint:'GHQ〜冷戦〜高度経済成長の年号・固有名詞。', files:['history-data.txt']},
-  {key:'english', name:'英語', short:'英語', full:100, hint:'現在完了・現在完了進行形、since/for、Input Flood本文。', files:['English_alpha-data.txt']},
-];
-
-const POP_DEFAULT = 164;
-let state = loadState();
-
-function loadState(){
-  let s=null;
-  try{
-    const raw = localStorage.getItem('seiseki_v1');
-    if(raw) s=JSON.parse(raw);
-  }catch(e){}
-  if(!s) s={population:POP_DEFAULT, rows:{}, goals:{}};
-  // マスタとマージ（科目の増減・配点変更に追従）
-  if(!s.rows)s.rows={};if(!s.goals)s.goals={};
-  SUBJECTS.forEach(su=>{
-    if(!s.rows[su.key]) s.rows[su.key]={full:su.full, mine:'', avg:'', top:''};
-    if(s.goals[su.key]===undefined) s.goals[su.key]='';
-    // 配点が変わった科目（公民・歴史=50点）は古い保存値を正しい満点へ補正
-    if((su.key==='koumin'||su.key==='history') && Number(s.rows[su.key].full)!==su.full){
-      s.rows[su.key].full=su.full;
-    }
-  });
-  return s;
-}
-function persist(){ try{ localStorage.setItem('seiseki_v1', JSON.stringify(state)); }catch(e){} }
-
-/* ===== 正規分布の累積（誤差関数近似） ===== */
-function normCdf(z){
-  const t=1/(1+0.2316419*Math.abs(z));
-  const d=0.3989423*Math.exp(-z*z/2);
-  let p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
-  return z>0?1-p:p;
-}
-/* 上位割合(upper)と母数(pop)から順位を推定。
-   純粋な正規分布は裾が薄く、上位ほど1位に張り付いて高得点でも順位が動かない。
-   実分布に近づけるため、中央(upper=0.5→中央順位)は保ちつつ、
-   上位側(upper<0.5)だけをなだらかに引き伸ばして高得点に順位を反応させる。 */
-function estimateRank(upper,pop){
-  const u=Math.min(1,Math.max(0,upper));
-  let frac;
-  if(u>=0.5){
-    frac=u;                                  // 中央〜下位はそのまま（中央が正しく出る）
-  }else{
-    // 上位側: 0.5→0.5, 0→0 を保ちつつ指数を下げると frac が大きくなり順位が下がる（厳しめ）
-    frac=0.5*Math.pow(u/0.5,0.52);
-  }
-  return Math.max(1, Math.round(1+(pop-1)*frac));
-}
-
-/* 入力済み科目から「合計点ベースの総合偏差値」を算出。
-   各科目の単純平均ではなく、合計点を合計のσ(各σの二乗和の平方根)で評価するため、
-   全科目で上回っているほど総合偏差値が正しく高く出る。 */
-function totalStats(){
-  let tFull=0,tMine=0,tAvg=0,varSum=0,cnt=0;
-  SUBJECTS.forEach(su=>{const a=analyzeRow(su);
-    if(a.valid){tFull+=a.full;tMine+=a.mine;tAvg+=a.avg;varSum+=a.sigma*a.sigma;cnt++;}});
-  const totSigma=Math.max(Math.sqrt(varSum),1e-6);
-  const diff=tMine-tAvg;
-  const hensa=cnt?50+10*diff/totSigma:0;
-  const pop=num(state.population)||POP_DEFAULT;
-  const z=(hensa-50)/10, upper=1-normCdf(z), rank=estimateRank(upper,pop);
-  return {tFull,tMine,tAvg,cnt,diff,hensa,upper,rank,pop,rate:tFull?tMine/tFull:0};
-}
-
-function analyzeRow(su){
-  const r=state.rows[su.key];
-  const full=num(r.full), mine=numOrNull(r.mine), avg=numOrNull(r.avg);
-  if(mine===null||avg===null||!full){
-    return {valid:false, full, mine, avg};
-  }
-  const rate=mine/full;                       // H
-  const diff=mine-avg;                          // I
-  const sigma=Math.max((full-avg)/2, 1e-6);     // J
-  const hensa=50+10*diff/sigma;                 // K
-  const z=(mine-avg)/sigma;
-  const upper=1-normCdf(z);                     // 上位割合
-  const pop=num(state.population)||POP_DEFAULT;
-  const rank=estimateRank(upper,pop);           // L順位
-  let reach,reachCls;                            // M
-  if(rate>=.9){reach='◎完璧';reachCls='b-perfect';}
-  else if(rate>=.8){reach='○良好';reachCls='b-good';}
-  else if(rate>=.7){reach='△標準';reachCls='b-mid';}
-  else if(rate>=.6){reach='▲要復習';reachCls='b-low';}
-  else{reach='×重点';reachCls='b-bad';}
-  let cmp,cmpCls;                                 // N
-  if(diff>=15){cmp='大きく↑';cmpCls='pos';}
-  else if(diff>=5){cmp='↑上回る';cmpCls='pos';}
-  else if(diff>=-5){cmp='≒平均';cmpCls='mid';}
-  else if(diff>=-15){cmp='↓下回る';cmpCls='neg';}
-  else{cmp='大きく↓';cmpCls='neg';}
-  let one;                                        // P
-  if(rate>=.9&&diff>=5)one='得点源。この調子で維持';
-  else if(rate>=.8)one='安定。ミスを潰せば満点圏';
-  else if(diff<=-15)one='最優先で復習すべき弱点';
-  else if(diff<0)one='平均以下。基礎の取りこぼし注意';
-  else if(rate<.6)one='重点復習。範囲を1周し直そう';
-  else one='あと一歩。失点パターンを分析';
-  return {valid:true, full, mine, avg, rate, diff, sigma, hensa, upper, rank, reach, reachCls, cmp, cmpCls, one};
-}
-
-function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
-function numOrNull(v){if(v===''||v===null||v===undefined)return null;const n=parseFloat(v);return isNaN(n)?null:n;}
-function sign(n){return (n>0?'+':'')+n;}
-
-/* ===== テーブル描画 ===== */
-function renderTable(){
-  const tb=document.getElementById('tbody');tb.innerHTML='';
-  SUBJECTS.forEach((su,i)=>{
-    const r=state.rows[su.key];
-    const a=analyzeRow(su);
-    const tr=document.createElement('tr');
-    const diffBg = a.valid? diffColor(a.diff):'';
-    const rateBg = a.valid? rateColor(a.rate):'';
-    tr.innerHTML=`
-      <td><span class="order">${i+1}</span></td>
-      <td class="subj">${su.name}</td>
-      <td><input class="cell blue" data-k="${su.key}" data-f="full" value="${r.full}"></td>
-      <td><input class="cell green" data-k="${su.key}" data-f="mine" value="${r.mine}" placeholder="点"></td>
-      <td><input class="cell green" data-k="${su.key}" data-f="avg" value="${r.avg}" placeholder="平均"></td>
-      <td><input class="cell blue" data-k="${su.key}" data-f="top" value="${r.top}" placeholder="—"></td>
-      <td style="background:${rateBg}">${a.valid?(a.rate*100).toFixed(1)+'%':'—'}</td>
-      <td style="background:${diffBg}" class="${a.valid?(a.diff>=0?'pos':'neg'):''}">${a.valid?sign(+a.diff.toFixed(1)):'—'}</td>
-      <td>${a.valid?a.sigma.toFixed(1):'—'}</td>
-      <td>${a.valid?dataBar(a.hensa):'—'}</td>
-      <td>${a.valid?`上位${(a.upper*100).toFixed(1)}%<br><small>${a.rank}位</small>`:'—'}</td>
-      <td>${a.valid?`<span class="badge ${a.reachCls}">${a.reach}</span>`:'—'}</td>
-      <td class="${a.valid?a.cmpCls:''}">${a.valid?a.cmp:'—'}</td>
-      <td style="text-align:left;white-space:normal;font-size:.78rem;max-width:170px">${a.valid?a.one:'—'}</td>`;
-    tb.appendChild(tr);
-  });
-  bindInputs();
-  renderFoot();
-}
-
-function dataBar(h){
-  const pct=Math.max(0,Math.min(100,(h/80)*100));
-  return `<div class="databar"><i style="width:${pct}%"></i><b>${h.toFixed(1)}</b></div>`;
-}
-function diffColor(d){
-  const t=Math.max(-25,Math.min(25,d))/25; // -1..1
-  if(t>=0){const g=Math.round(255-t*120);return `rgb(${g},255,${g})`;}
-  const r=255;const o=Math.round(255+t*120);return `rgb(${r},${o},${o})`;
-}
-function rateColor(rt){
-  const t=Math.max(0,Math.min(1,rt));
-  if(t<.5){const g=Math.round(t*2*255);return `rgb(255,${g},${Math.round(g*.6)})`;}
-  const r=Math.round(255-(t-.5)*2*200);return `rgb(${r},255,${Math.round(r*.6)})`;
-}
-
-function renderFoot(){
-  let tFull=0,tMine=0,tAvg=0,cnt=0,kgaFull=0,kgaMine=0,kgaAvg=0,kgbFull=0,kgbMine=0,kgbAvg=0;
-  SUBJECTS.forEach(su=>{
-    const a=analyzeRow(su);
-    if(a.valid){tFull+=a.full;tMine+=a.mine;tAvg+=a.avg;cnt++;}
-    if(su.key==='kokugo_a'&&a.valid){kgaFull=a.full;kgaMine=a.mine;kgaAvg=a.avg;}
-    if(su.key==='kokugo_b'&&a.valid){kgbFull=a.full;kgbMine=a.mine;kgbAvg=a.avg;}
-  });
-  const T=totalStats();
-  const rate=T.rate, diff=T.diff, avgH=T.hensa, pop=T.pop, upper=T.upper, rank=T.rank;
-  document.getElementById('footRow').innerHTML=`
-    <td></td><td class="subj">合計</td>
-    <td>${tFull}</td><td>${tMine}</td><td>${tAvg.toFixed(1)}</td><td>—</td>
-    <td>${(rate*100).toFixed(1)}%</td>
-    <td class="${diff>=0?'pos':'neg'}">${sign(+diff.toFixed(1))}</td>
-    <td>—</td><td>${avgH.toFixed(1)}</td>
-    <td>上位${(upper*100).toFixed(1)}%<br><small>約${rank}位</small></td>
-    <td colspan="3" style="text-align:left;padding-left:14px">入力済 ${cnt}/10 科目 ・ 総合推定順位 約${rank}位 / ${pop}人</td>`;
-  const kFull=kgaFull+kgbFull,kMine=kgaMine+kgbMine,kAvg=kgaAvg+kgbAvg;
-  document.getElementById('footKokugo').innerHTML = (kFull>0)?`
-    <td></td><td class="subj" style="font-weight:600;color:var(--ink-soft)">└ 国語(甲+乙)</td>
-    <td>${kFull}</td><td>${kMine}</td><td>${kAvg.toFixed(1)}</td><td>—</td>
-    <td>${kFull?((kMine/kFull)*100).toFixed(1):'0'}%</td>
-    <td class="${(kMine-kAvg)>=0?'pos':'neg'}">${sign(+(kMine-kAvg).toFixed(1))}</td>
-    <td colspan="6" style="text-align:left;padding-left:14px;color:var(--ink-soft);font-size:.78rem">国語甲80点＋国語乙20点の合算</td>`:'';
-}
-
-/* ===== サマリーカード ===== */
-function renderSummary(){
-  const T=totalStats();
-  const tFull=T.tFull,tMine=T.tMine,cnt=T.cnt,diff=T.diff,avgH=T.hensa,pop=T.pop,upper=T.upper,rank=T.rank;
-  const rate=T.rate*100;
-  const cards=[
-    {label:'入力済み科目',val:`${cnt}<small>/10</small>`,d:'',cls:'mid'},
-    {label:'合計得点',val:`${tMine}<small>/${tFull}</small>`,d:`得点率 ${rate.toFixed(1)}%`,cls:'mid'},
-    {label:'平均との合計差',val:`${cnt?sign(+diff.toFixed(1)):'—'}`,d:cnt?'全科目合算':'未入力',cls:diff>=0?'pos':'neg'},
-    {label:'平均推定偏差値',val:cnt?avgH.toFixed(1):'—',d:'50が平均',cls:avgH>=50?'pos':'neg'},
-    {label:'総合上位推定',val:cnt?`${(upper*100).toFixed(1)}%`:'—',d:cnt?`約${rank}位 / ${pop}人`:'未入力',cls:'mid'},
-    {label:'総合推定順位',val:cnt?`約${rank}<small>位</small>`:'—',d:`母数 ${pop}人`,cls:'mid'},
-  ];
-  document.getElementById('summaryGrid').innerHTML=cards.map(c=>`
-    <div class="scard"><div class="label">${c.label}</div>
-    <div class="value">${c.val}</div>
-    <div class="delta ${c.cls}">${c.d}</div></div>`).join('');
-}
-
-/* ===== TOP3 / WORST3 ===== */
-function renderRanks(){
-  const arr=SUBJECTS.map((su,i)=>({su,i,a:analyzeRow(su)})).filter(x=>x.a.valid)
-    .map(x=>({...x,sortKey:x.a.diff*1000 - x.i})); // 一意キー
-  const top=[...arr].sort((p,q)=>q.sortKey-p.sortKey).slice(0,3);
-  const worst=[...arr].sort((p,q)=>p.sortKey-q.sortKey).slice(0,3);
-  const tl=document.getElementById('topList'),wl=document.getElementById('worstList');
-  if(!arr.length){tl.innerHTML=wl.innerHTML='<li style="color:var(--ink-soft);justify-content:center">データ未入力</li>';return;}
-  tl.innerHTML=top.map((x,j)=>`<li><span class="num n${j+1}">${j+1}</span>
-    <div class="meta"><b>${x.su.name}</b><small>偏差値 ${x.a.hensa.toFixed(1)} ・ ${x.a.reach}</small></div>
-    <span class="delta pos">${sign(+x.a.diff.toFixed(1))}</span></li>`).join('');
-  wl.innerHTML=worst.map((x,j)=>`<li><span class="num ${j===0?'nb':'nw'}">${j+1}</span>
-    <div class="meta"><b>${x.su.name}</b><small>偏差値 ${x.a.hensa.toFixed(1)} ・ ${x.a.reach} → <a href="#linkArea" style="color:var(--accent);font-weight:700">復習</a></small></div>
-    <span class="delta neg">${sign(+x.a.diff.toFixed(1))}</span></li>`).join('');
-}
-
-/* ===== 目標ゲージ ===== */
-function goalLabelPct(su){
-  const r=state.rows[su.key];const g=state.goals[su.key]||'';
-  const mine=numOrNull(r.mine);const goal=numOrNull(g);const full=num(r.full);
-  let pct=0,col='linear-gradient(90deg,#c7cde0,#aeb5cf)',label='目標未設定';
-  if(goal!==null&&full){
-    pct=mine!==null?Math.min(100,mine/goal*100):0;
-    if(mine!==null){
-      if(mine>=goal){col='linear-gradient(90deg,#16b364,#0f9d77)';label=`達成！(${mine}/${goal})`;}
-      else{col='linear-gradient(90deg,#f5a623,#f0772b)';label=`あと${(goal-mine).toFixed(0)}点 (${mine}/${goal})`;}
-    }else label=`目標${goal}点`;
-  }
-  return {pct,col,label};
-}
-function renderGoals(){
-  const area=document.getElementById('goalArea');
-  area.innerHTML=SUBJECTS.map(su=>{
-    const {pct,col,label}=goalLabelPct(su);const g=state.goals[su.key]||'';
-    return `<div class="goal-row" data-row="${su.key}">
-      <span class="gname">${su.name}</span>
-      <div class="goal-track"><i style="width:${pct}%;background:${col}"></i></div>
-      <input class="cell gt" data-goal="${su.key}" value="${g}" placeholder="目標">
-      <span class="gval">${label}</span></div>`;
-  }).join('');
-  area.querySelectorAll('input[data-goal]').forEach(inp=>{
-    inp.addEventListener('input',e=>{
-      const key=e.target.dataset.goal;
-      state.goals[key]=e.target.value;persist();
-      updateGoalRow(key);          // ← DOMを作り直さず該当行だけ更新（フォーカス維持）
-      renderPro();                  // インサイトの目標連動だけ更新
-      renderDumbbell();             // 目標ダンベルも更新
-    });
-  });
-}
-function updateGoalRow(key){
-  const su=SUBJECTS.find(s=>s.key===key);
-  const row=document.querySelector(`.goal-row[data-row="${key}"]`);
-  if(!su||!row)return;
-  const {pct,col,label}=goalLabelPct(su);
-  row.querySelector('.goal-track > i').style.cssText=`width:${pct}%;background:${col}`;
-  row.querySelector('.gval').textContent=label;
-}
-
-/* ===== リンクカード ===== */
-function renderLinks(){
-  document.getElementById('linkArea').innerHTML=SUBJECTS.map(su=>`
-    <div class="link-card"><b>${su.name} <span class="pill">${su.full}点</span></b>
-    <span class="tag">${su.hint}</span>
-    <div class="files">${su.files.map(f=>`<code>${f}</code>`).join('')}</div></div>`).join('');
-}
-
-/* ===== 専門分析（指標ストリップ・配分・インサイト） ===== */
-function renderPro(){
-  const v=SUBJECTS.map(su=>({su,a:analyzeRow(su)})).filter(x=>x.a.valid);
-  const strip=document.getElementById('metricStrip');
-  const alloc=document.getElementById('allocTrack');
-  const ins=document.getElementById('insightList');
-  if(!v.length){
-    strip.innerHTML='<div class="mstrip"><div class="mlabel">待機中</div><div class="mval">—</div><div class="mdesc">点数を入力すると分析開始</div></div>';
-    alloc.innerHTML='';ins.innerHTML='<div class="insight"><span class="ic"></span><div>緑セルに点数と平均点を入力すると、専門分析が表示されます。</div></div>';
-    return;
-  }
-  const hensas=v.map(x=>x.a.hensa);
-  const mean=hensas.reduce((s,h)=>s+h,0)/hensas.length;
-  const variance=hensas.reduce((s,h)=>s+(h-mean)**2,0)/hensas.length;
-  const sd=Math.sqrt(variance);                       // 偏差値のばらつき＝安定度
-  const best=v.reduce((p,q)=>q.a.hensa>p.a.hensa?q:p);
-  const worst=v.reduce((p,q)=>q.a.hensa<p.a.hensa?q:p);
-  const range=best.a.hensa-worst.a.hensa;
-  const totFull=v.reduce((s,x)=>s+x.a.full,0);
-  const totMine=v.reduce((s,x)=>s+x.a.mine,0);
-  const consistency=Math.max(0,100-sd*6).toFixed(0);  // 安定度スコア
-  // 伸びしろ：満点との差の合計
-  const headroom=v.reduce((s,x)=>s+(x.a.full-x.a.mine),0);
-
-  strip.innerHTML=[
-    {l:'安定度スコア',v:consistency,d:'100に近いほど全科目が均一'},
-    {l:'最高 / 最低 偏差値',v:`${best.a.hensa.toFixed(0)}/${worst.a.hensa.toFixed(0)}`,d:`${best.su.short}↑ ${worst.su.short}↓`},
-    {l:'偏差値レンジ',v:range.toFixed(1),d:'得意と苦手の開き'},
-    {l:'総合得点率',v:(totMine/totFull*100).toFixed(1)+'%',d:`${totMine}/${totFull}点`},
-    {l:'伸びしろ',v:headroom+'点',d:'満点まで取り切れる残り'},
-  ].map(m=>`<div class="mstrip"><div class="mlabel">${m.l}</div><div class="mval">${m.v}</div><div class="mdesc">${m.d}</div></div>`).join('');
-
-  // 学習配分：偏差値が低いほど厚く（重み = max(0, 60 - 偏差値) + 5）
-  const weights=v.map(x=>({su:x.su,w:Math.max(0,60-x.a.hensa)+5}));
-  const wsum=weights.reduce((s,w)=>s+w.w,0);
-  const palette=['#5b5bf0','#0fb5c4','#16b364','#f59e0b','#ff7a59','#7d7dff','#0c8a4a','#e0722b','#3d36c4','#cf2718'];
-  alloc.innerHTML=weights.sort((a,b)=>b.w-a.w).map((w,i)=>{
-    const pc=(w.w/wsum*100);
-    return `<div style="flex:${pc};background:${palette[i%palette.length]}" title="${w.su.name} ${pc.toFixed(0)}%">${pc>=8?w.su.short+' '+pc.toFixed(0)+'%':''}</div>`;
-  }).join('');
-
-  // インサイト自動生成
-  const list=[];
-  if(parseFloat(consistency)>=80) list.push({c:'good',t:`<b>非常に安定</b>。科目間の偏差値差が小さく(σ=${sd.toFixed(1)})、穴がありません。トップ層は得意科目の上積みで差をつけましょう。`});
-  else if(range>=12) list.push({c:'warn',t:`<b>科目間の差が大きい</b>（レンジ${range.toFixed(0)}）。<b>${worst.su.name}</b>(偏差値${worst.a.hensa.toFixed(0)})を底上げすると総合偏差値が最も効率よく上がります。`});
-  const belowAvg=v.filter(x=>x.a.diff<0);
-  if(belowAvg.length) list.push({c:'bad',t:`平均を下回るのは <b>${belowAvg.map(x=>x.su.short).join('・')}</b> の${belowAvg.length}科目。まずここを平均ラインまで戻すのが最優先です。`});
-  else list.push({c:'good',t:`全科目で平均以上。<b>${best.su.name}</b>を武器に、上位%をさらに削りにいけます。`});
-  // 目標との接続
-  const goalGap=SUBJECTS.map(su=>{const g=numOrNull(state.goals[su.key]);const m=numOrNull(state.rows[su.key].mine);
-    return (g!==null&&m!==null&&m<g)?{su,gap:g-m}:null;}).filter(Boolean).sort((a,b)=>b.gap-a.gap);
-  if(goalGap.length) list.push({c:'warn',t:`目標未達は <b>${goalGap[0].su.name}</b> が最大（あと${goalGap[0].gap}点）。配点と伸びしろを見て優先度を判断しましょう。`});
-  // 国語甲乙バランス
-  const ka=analyzeRow(SUBJECTS.find(s=>s.key==='kokugo_a')),kb=analyzeRow(SUBJECTS.find(s=>s.key==='kokugo_b'));
-  if(ka.valid&&kb.valid){const w=ka.rate<kb.rate?'甲（読解80点）':'乙（文法20点）';
-    list.push({c:'',t:`国語は ${w} の得点率が低め。配点の大きい甲は記述の型、乙は助詞の識別で固めるのが定石です。`});}
-  ins.innerHTML=list.map(x=>`<div class="insight ${x.c}"><span class="ic"></span><div>${x.t}</div></div>`).join('');
-}
-
-/* ===== グラフ ===== */
-let charts={};
-Chart.defaults.font.family="'Space Grotesk','Zen Kaku Gothic New',sans-serif";
-Chart.defaults.font.size=11.5;
-Chart.defaults.color='#646c87';
-Chart.defaults.responsive=true;
-Chart.defaults.maintainAspectRatio=false;   // コンテナ(.chartbox)の幅・高さいっぱいに描画
-
-function vgrad(ctx,area,c1,c2){
-  if(!area)return c1;
-  const g=ctx.createLinearGradient(0,area.top,0,area.bottom);
-  g.addColorStop(0,c1);g.addColorStop(1,c2);return g;
-}
-function hgrad(ctx,area,c1,c2){
-  if(!area)return c1;
-  const g=ctx.createLinearGradient(area.left,0,area.right,0);
-  g.addColorStop(0,c1);g.addColorStop(1,c2);return g;
-}
-
-function renderCharts(){
-  const labels=SUBJECTS.map(s=>s.short);
-  const valid=SUBJECTS.map(su=>analyzeRow(su));
-  const rateData=valid.map(a=>a.valid?+(a.rate*100).toFixed(1):null);
-  const mineData=valid.map(a=>a.valid?a.mine:null);
-  const avgData=valid.map(a=>a.valid?a.avg:null);
-  const hensaData=valid.map(a=>a.valid?+a.hensa.toFixed(1):null);
-  const diffData=valid.map(a=>a.valid?+a.diff.toFixed(1):null);
-  const grid='rgba(120,130,170,.1)';
-  const tip={backgroundColor:'#161a2e',padding:11,cornerRadius:10,titleFont:{family:"'Sora',sans-serif",size:12},
-    bodyFont:{family:"'JetBrains Mono',monospace",size:11},displayColors:true,boxPadding:4};
-  Object.values(charts).forEach(c=>c&&c.destroy());
-
-  charts.radar=new Chart(radarChart,{type:'radar',data:{labels,datasets:[{label:'得点率%',data:rateData,
-    backgroundColor:(c)=>{const{chart}=c;return chart.chartArea?(()=>{const g=chart.ctx.createRadialGradient(chart.width/2,chart.height/2,10,chart.width/2,chart.height/2,chart.height/2);g.addColorStop(0,'rgba(91,91,240,.06)');g.addColorStop(1,'rgba(15,181,196,.28)');return g;})():'rgba(91,91,240,.18)';},
-    borderColor:'#5b5bf0',pointBackgroundColor:'#5b5bf0',pointBorderColor:'#fff',pointBorderWidth:1.5,pointRadius:3.5,borderWidth:2.5,tension:.05}]},
-    options:{plugins:{legend:{display:false},tooltip:tip},scales:{r:{suggestedMin:0,suggestedMax:100,grid:{color:grid},angleLines:{color:grid},
-      ticks:{display:true,stepSize:25,backdropColor:'transparent',color:'#9aa1ba',font:{size:9}},pointLabels:{font:{family:"'Sora',sans-serif",size:11.5,weight:'600'},color:'#161a2e'}}},
-      elements:{line:{borderJoinStyle:'round'}}}});
-
-  charts.bar=new Chart(barChart,{type:'bar',data:{labels,datasets:[
-    {label:'自分の点',data:mineData,backgroundColor:(c)=>vgrad(c.chart.ctx,c.chart.chartArea,'#6f6fff','#5b5bf0'),borderRadius:7,maxBarThickness:26},
-    {label:'平均点',data:avgData,backgroundColor:(c)=>vgrad(c.chart.ctx,c.chart.chartArea,'#1fc9d6','#0fb5c4'),borderRadius:7,maxBarThickness:26}]},
-    options:{plugins:{legend:{position:'top',labels:{boxWidth:12,boxHeight:12,usePointStyle:true,pointStyle:'rectRounded',padding:16,font:{family:"'Sora',sans-serif",size:11.5}}},tooltip:tip},
-      scales:{y:{beginAtZero:true,grid:{color:grid},border:{display:false}},x:{grid:{display:false},border:{display:false},ticks:{font:{family:"'Sora',sans-serif"}}}}}});
-
-  charts.hensa=new Chart(hensaChart,{type:'line',data:{labels,datasets:[{label:'推定偏差値',data:hensaData,
-    borderColor:(c)=>hgrad(c.chart.ctx,c.chart.chartArea,'#5b5bf0','#0fb5c4'),borderWidth:3,
-    backgroundColor:(c)=>vgrad(c.chart.ctx,c.chart.chartArea,'rgba(91,91,240,.22)','rgba(91,91,240,0)'),
-    fill:true,tension:.4,pointRadius:5,pointHoverRadius:7,pointBackgroundColor:'#fff',pointBorderColor:'#5b5bf0',pointBorderWidth:2.5}]},
-    options:{plugins:{legend:{display:false},tooltip:tip},scales:{y:{suggestedMin:30,suggestedMax:75,grid:{color:(ctx)=>ctx.tick&&ctx.tick.value===50?'rgba(240,67,47,.3)':grid,lineWidth:(ctx)=>ctx.tick&&ctx.tick.value===50?1.5:1},border:{display:false},
-      ticks:{callback:v=>v===50?'50 平均':v,font:{family:"'JetBrains Mono',monospace"}}},x:{grid:{display:false},border:{display:false},ticks:{font:{family:"'Sora',sans-serif"}}}}}});
-
-  charts.diff=new Chart(diffChart,{type:'bar',data:{labels,datasets:[{label:'平均との差',data:diffData,
-    backgroundColor:(c)=>{const a=c.chart.chartArea;if(!a)return '#ccc';const v=diffData[c.dataIndex];if(v===null)return '#d4d8e4';
-      return v>=0?hgrad(c.chart.ctx,a,'#3fd189','#0c8a4a'):hgrad(c.chart.ctx,a,'#f0432f','#cf2718');},borderRadius:6,maxBarThickness:22}]},
-    options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:tip},scales:{x:{grid:{color:grid},border:{display:false},ticks:{font:{family:"'JetBrains Mono',monospace"}}},y:{grid:{display:false},border:{display:false},ticks:{font:{family:"'Sora',sans-serif"}}}}}});
-
-  renderGauge(valid);
-  renderNorm(tip,grid);
-  renderDumbbell();
-}
-
-/* ===== 正規分布カーブ＋ヒストグラム ===== */
-function renderNorm(tip,grid){
-  const T=totalStats();
-  const pop=T.pop;
-  // なめらかなカーブ用の点（密度）
-  const pts=[];
-  for(let h=20;h<=80;h+=0.5){
-    const z=(h-50)/10;
-    pts.push({x:h,y:Math.exp(-z*z/2)});       // 標準正規の密度（相対高さ）
-  }
-  // ヒストグラム：5刻みビンの推定人数（学年人数×そのビン確率）
-  const binW=5, bins=[];
-  for(let lo=20;lo<80;lo+=binW){
-    const hi=lo+binW;
-    const p=normCdf((hi-50)/10)-normCdf((lo-50)/10);
-    bins.push({x:lo+binW/2,people:Math.round(pop*p)});
-  }
-  // カーブの高さを棒の最大人数に合わせて正規化（同じy軸で重ねるため）
-  const maxPeople=Math.max(...bins.map(b=>b.people),1);
-  const curve=pts.map(p=>({x:p.x,y:p.y*maxPeople}));   // 密度ピーク(=1)を最大人数にスケール
-
-  const myH=T.cnt?T.hensa:null;
-  const fillData=pts.map(p=>({x:p.x,y:(myH!==null&&p.x>=myH)?p.y*maxPeople:null}));
-  const cap=document.getElementById('normCaption');
-  if(myH!==null){
-    cap.innerHTML=`総合偏差値 <b style="color:var(--accent)">${myH.toFixed(1)}</b> ・ 上位 <b>${(T.upper*100).toFixed(1)}%</b> ・ 推定 <b>約${T.rank}位</b> / ${pop}人（棒＝各偏差値帯の推定人数、塗り＝自分より上位）`;
-  }else cap.textContent='点数を入力すると、自分の位置が表示されます。';
-
-  if(charts.norm)charts.norm.destroy();
-  charts.norm=new Chart(normChart,{
-    data:{datasets:[
-      {type:'line',label:'学年分布',data:curve,parsing:false,borderColor:(c)=>hgrad(c.chart.ctx,c.chart.chartArea,'#7d7dff','#0fb5c4'),
-        borderWidth:2.8,pointRadius:0,tension:.4,fill:false,order:0},
-      {type:'line',label:'自分より上位',data:fillData,parsing:false,borderColor:'transparent',pointRadius:0,tension:.4,
-        fill:'origin',backgroundColor:(c)=>vgrad(c.chart.ctx,c.chart.chartArea,'rgba(91,91,240,.28)','rgba(91,91,240,.03)'),order:1},
-    ]},
-    options:{plugins:{legend:{display:false},tooltip:{enabled:false}},
-      scales:{x:{type:'linear',min:20,max:80,offset:false,
-        grid:{color:(ctx)=>ctx.tick&&ctx.tick.value===50?'rgba(120,130,170,.35)':grid,lineWidth:(ctx)=>ctx.tick&&ctx.tick.value===50?1.5:1},
-        border:{display:false},ticks:{stepSize:10,font:{family:"'JetBrains Mono',monospace"},callback:v=>v===50?'50':v}},
-        y:{display:false,min:0,beginAtZero:true,suggestedMax:maxPeople*1.08}},
-      elements:{line:{borderJoinStyle:'round'}}},
-    plugins:[
-      // ヒストグラム：ビン中心に正確な幅で矩形を描画（線形軸の左寄せズレを回避）
-      {id:'histo',beforeDatasetsDraw:(chart)=>{
-        const ctx=chart.ctx,xs=chart.scales.x,ys=chart.scales.y;
-        const a=chart.chartArea;if(!a)return;
-        bins.forEach(b=>{
-          const xL=xs.getPixelForValue(b.x-binW/2);
-          const xR=xs.getPixelForValue(b.x+binW/2);
-          const yT=ys.getPixelForValue(b.people);
-          const yB=ys.getPixelForValue(0);
-          const w=(xR-xL)*0.9, gap=(xR-xL)*0.05;
-          const hot=(myH!==null && b.x>=myH-binW/2);
-          const g=ctx.createLinearGradient(0,yT,0,yB);
-          if(hot){g.addColorStop(0,'rgba(91,91,240,.5)');g.addColorStop(1,'rgba(91,91,240,.1)');}
-          else{g.addColorStop(0,'rgba(150,158,200,.38)');g.addColorStop(1,'rgba(150,158,200,.07)');}
-          ctx.save();ctx.fillStyle=g;
-          const rx=xL+gap, rw=w, rTop=yT, rH=Math.max(0,yB-yT), r=Math.min(5,rw/2);
-          ctx.beginPath();
-          ctx.moveTo(rx,yB);ctx.lineTo(rx,rTop+r);
-          ctx.quadraticCurveTo(rx,rTop,rx+r,rTop);
-          ctx.lineTo(rx+rw-r,rTop);
-          ctx.quadraticCurveTo(rx+rw,rTop,rx+rw,rTop+r);
-          ctx.lineTo(rx+rw,yB);ctx.closePath();ctx.fill();ctx.restore();
-        });
-      }},
-      {id:'myline',afterDraw:(chart)=>{
-      if(myH===null)return;
-      const x=chart.scales.x.getPixelForValue(myH);
-      const ctx=chart.ctx,top=chart.chartArea.top,bot=chart.chartArea.bottom;
-      ctx.save();ctx.strokeStyle='#5b5bf0';ctx.lineWidth=2;ctx.setLineDash([5,4]);
-      ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke();
-      ctx.setLineDash([]);ctx.fillStyle='#5b5bf0';
-      ctx.font="700 12px 'Sora',sans-serif";ctx.textAlign='center';
-      ctx.fillText('あなた '+myH.toFixed(1),x,top-4);ctx.restore();
-    }}]
-  });
-}
-
-/* ===== 目標ダンベルチャート ===== */
-function renderDumbbell(){
-  const rows=SUBJECTS.map(su=>{
-    const mine=numOrNull(state.rows[su.key].mine);
-    const goal=numOrNull(state.goals[su.key]);
-    const full=num(su.full||state.rows[su.key].full);
-    return {su,mine,goal,full};
-  }).filter(r=>r.goal!==null||r.mine!==null);
-  const area=document.getElementById('dumbbell');
-  if(!rows.some(r=>r.goal!==null)){
-    area.innerHTML='<div class="note">「目標点 & 達成度ゲージ」で目標点を入力すると、ここに現在→目標の距離が表示されます。</div>';
-    return;
-  }
-  let html='<div class="dumb-legend"><span><i style="background:var(--accent)"></i>現在の点</span><span><i style="background:#fff;border:2px solid var(--good)"></i>目標点</span></div>';
-  rows.forEach(r=>{
-    const full=r.full||100;
-    const mp=r.mine!==null?(r.mine/full*100):null;
-    const gp=r.goal!==null?(r.goal/full*100):null;
-    let conn='';
-    if(mp!==null&&gp!==null){
-      const lo=Math.min(mp,gp),hi=Math.max(mp,gp);
-      const reached=r.mine>=r.goal;
-      conn=`<div class="conn" style="left:${lo}%;width:${hi-lo}%;background:${reached?'var(--good)':'linear-gradient(90deg,var(--accent),var(--warn))'}"></div>`;
-    }
-    let valTxt='';
-    if(r.mine!==null&&r.goal!==null) valTxt=r.mine>=r.goal?`達成 (${r.mine}/${r.goal})`:`あと${r.goal-r.mine}点`;
-    else if(r.goal!==null) valTxt=`目標${r.goal}（点未入力）`;
-    else valTxt=`現在${r.mine}（目標未設定）`;
-    html+=`<div class="dumb-row"><span class="dumb-name">${r.su.name}</span>
-      <div class="dumb-track"><div class="axis"></div>${conn}
-        ${mp!==null?`<div class="pt now" style="left:${mp}%" title="現在 ${r.mine}"></div>`:''}
-        ${gp!==null?`<div class="pt goal" style="left:${gp}%" title="目標 ${r.goal}"></div>`:''}
-      </div><span class="dumb-val">${valTxt}</span></div>`;
-  });
-  area.innerHTML=html;
-}
-function renderGauge(valid){
-  const v=valid.filter(a=>a.valid);
-  const T=totalStats();
-  const avgH=v.length?T.hensa:0;
-  const valEl=document.getElementById('gaugeVal');
-  const rankEl=document.getElementById('gaugeRank');
-  valEl.textContent=v.length?avgH.toFixed(1):'—';
-  if(!v.length){
-    rankEl.textContent='未入力';rankEl.className='grank r-na';
-  }else{
-    let txt,cls;
-    if(avgH>=65){txt='トップ層';cls='r-top';}
-    else if(avgH>=58){txt='上位';cls='r-top';}
-    else if(avgH>=50){txt='平均以上';cls='r-good';}
-    else if(avgH>=42){txt='平均前後';cls='r-mid';}
-    else{txt='要強化';cls='r-low';}
-    rankEl.textContent=txt;rankEl.className='grank '+cls;
-  }
-  const pct=Math.max(0,Math.min(100,(avgH-25)/50*100)); // 25-75 を 0-100に
-  const col=avgH>=58?'#16b364':avgH>=50?'#5b5bf0':avgH>=42?'#f59e0b':'#f0432f';
-  valEl.style.color=v.length?col:'var(--ink-faint)';
-  if(charts.gauge)charts.gauge.destroy();
-  charts.gauge=new Chart(gaugeChart,{type:'doughnut',data:{datasets:[{data:[pct,Math.max(0.001,100-pct)],
-    backgroundColor:[col,'rgba(120,130,170,.1)'],borderWidth:0,circumference:270,rotation:225,borderRadius:[20,0]}]},
-    options:{cutout:'80%',plugins:{legend:{display:false},tooltip:{enabled:false}},animation:{animateRotate:true,duration:800}}});
-}
-
-/* ===== 入力バインド ===== */
-function bindInputs(){
-  document.querySelectorAll('input.cell[data-k]').forEach(inp=>{
-    inp.addEventListener('input',e=>{
-      const k=e.target.dataset.k,f=e.target.dataset.f;
-      state.rows[k][f]=e.target.value;persist();
-      refreshAnalytics();
-    });
-  });
-}
-document.getElementById('population').addEventListener('input',e=>{state.population=e.target.value;persist();refreshAnalytics();});
-
-function refreshAnalytics(){
-  renderSummary();renderFoot();renderRanks();renderPro();renderCharts();
-  // 目標欄はinnerHTML再生成せず、各行の数値だけ更新（フォーカス維持）
-  SUBJECTS.forEach(su=>updateGoalRow(su.key));
-  // 自動列の色更新のため行内の自動セルだけ更新
-  updateAutoCells();
-}
-function updateAutoCells(){
-  const rows=document.querySelectorAll('#tbody tr');
-  SUBJECTS.forEach((su,i)=>{
-    const a=analyzeRow(su);const tds=rows[i].querySelectorAll('td');
-    if(!tds.length)return;
-    const rateBg=a.valid?rateColor(a.rate):'';const diffBg=a.valid?diffColor(a.diff):'';
-    tds[6].style.background=rateBg;tds[6].textContent=a.valid?(a.rate*100).toFixed(1)+'%':'—';
-    tds[7].style.background=diffBg;tds[7].className=a.valid?(a.diff>=0?'pos':'neg'):'';tds[7].textContent=a.valid?sign(+a.diff.toFixed(1)):'—';
-    tds[8].textContent=a.valid?a.sigma.toFixed(1):'—';
-    tds[9].innerHTML=a.valid?dataBar(a.hensa):'—';
-    tds[10].innerHTML=a.valid?`上位${(a.upper*100).toFixed(1)}%<br><small>${a.rank}位</small>`:'—';
-    tds[11].innerHTML=a.valid?`<span class="badge ${a.reachCls}">${a.reach}</span>`:'—';
-    tds[12].className=a.valid?a.cmpCls:'';tds[12].textContent=a.valid?a.cmp:'—';
-    tds[13].textContent=a.valid?a.one:'—';
-  });
-}
-
-/* ===== ボタン ===== */
-document.getElementById('saveBtn').onclick=()=>{persist();toast('保存しました');};
-document.getElementById('resetAll').onclick=()=>{
-  if(!confirm('入力をすべてリセットしますか？'))return;
-  localStorage.removeItem('seiseki_v1');state=loadState();renderAll();toast('リセットしました');
-};
-document.getElementById('loadDemo').onclick=()=>{
-  const demo={math_a:[78,62],math_b:[71,58],sci_butsuri:[46,38],sci_kagaku:[44,40],sci_2:[83,69],
-    koumin:[44,37],history:[46,39],english:[69,72],kokugo_a:[64,55],kokugo_b:[15,13]};
-  SUBJECTS.forEach(su=>{const d=demo[su.key];state.rows[su.key].mine=d[0];state.rows[su.key].avg=d[1];});
-  persist();renderAll();toast('サンプルを投入しました');
-};
-document.getElementById('exportTxt').onclick=()=>{
-  let out='■ 成績分析 一覧\t（'+new Date().toLocaleString('ja-JP')+'）\n';
-  out+='科目\t満点\t自分\t平均\t得点率\t差\t偏差値\t上位%\t順位\t到達度\t分析\n';
-  SUBJECTS.forEach(su=>{const a=analyzeRow(su);
-    if(a.valid)out+=`${su.name}\t${a.full}\t${a.mine}\t${a.avg}\t${(a.rate*100).toFixed(1)}%\t${sign(+a.diff.toFixed(1))}\t${a.hensa.toFixed(1)}\t${(a.upper*100).toFixed(1)}%\t${a.rank}位\t${a.reach}\t${a.one}\n`;
-    else out+=`${su.name}\t${a.full}\t-\t-\t（未入力）\n`;});
-  const blob=new Blob([out],{type:'text/plain'});const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');link.href=url;link.download='成績分析.txt';link.click();URL.revokeObjectURL(url);
-  toast('テキストを書き出しました');
-};
-
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
-
-/* ===== テスト日付メモ ===== */
 (function(){
-  const today=new Date();const opts={month:'long',day:'numeric',weekday:'short'};
-  document.getElementById('dateNote').textContent='本日 '+today.toLocaleDateString('ja-JP',opts)+'（テスト 5/19〜）';
+var NS='http://www.w3.org/2000/svg';
+function $(s){return document.querySelector(s)}
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs){e.setAttribute(k,attrs[k])}if(parent)parent.appendChild(e);return e}
+function tx(parent,x,y,s,attrs){var a={x:x,y:y};for(var k in (attrs||{}))a[k]=attrs[k];var t=el('text',a,parent);t.textContent=s;return t}
+function fmt(n){return n.toLocaleString('en-US')}
+function dotGrid(svg,list,cols,cell,r,cls){
+  var i=0;list.forEach(function(g){for(var j=0;j<g.n;j++){
+    var cx=(i%cols)*cell+cell/2, cy=Math.floor(i/cols)*cell+cell/2;
+    var c=el('circle',{cx:cx,cy:cy,r:r,class:(g.cls||'')+(cls?' '+cls:'')},svg);
+    if(g.attrs){for(var k in g.attrs)c.setAttribute(k,g.attrs[k])}
+    if(cls==='dot')c.style.animationDelay=(i*4)+'ms';
+    i++;}});
+}
+
+/* HERO dots: 181 = 112+29+19+21 */
+(function(){
+  var G=[{n:112,cls:'f-blue',lab:'アジア',val:'約11.2万'},{n:29,cls:'f-yel',lab:'北米',val:'約2.9万'},{n:19,cls:'f-red',lab:'欧州（ロシア含む）',val:'約1.9万'},{n:21,cls:'f-teal',lab:'その他',val:'約2.1万',sub:'中南米1.5・大洋州0.3・中東0.2・アフリカ0.1'}];
+  dotGrid($('#heroDots'),G,13,30,11,'dot');
+  var colors={'f-blue':'var(--blue)','f-yel':'var(--yellow)','f-red':'var(--red)','f-teal':'var(--teal)'};
+  $('#heroLegend').innerHTML=G.map(function(g){return '<li><span class="sw" style="background:'+colors[g.cls]+'"></span>'+g.lab+'<b>'+g.val+'</b>'+(g.sub?'<small>'+g.sub+'</small>':'')+'</li>'}).join('');
 })();
 
-function renderAll(){
-  document.getElementById('population').value=state.population;
-  renderTable();renderSummary();renderRanks();renderGoals();renderLinks();renderPro();renderCharts();
-}
-renderAll();
+/* NOREN */
+(function(){
+  var svg=$('#noren');
+  var D=[[2013,5.5,'2006年は約2.4万店（参考値）。そこから約2.3倍'],[2015,8.9,'前回比 約1.6倍'],[2017,11.8,'前回比 約1.3倍'],[2019,15.6,'前回比 約1.3倍'],[2021,15.9,'前回比 微増（コロナ禍）'],[2023,18.7,'前回比 約1.2倍'],[2025,18.1,'前回比 約6,000店の減少。調査開始以来はじめて']];
+  var W=76,G=16,x0=36,top=64,k=380/18.7;
+  el('rect',{x:16,y:34,width:668,height:12,class:'f-ink'},svg);
+  el('circle',{cx:16,cy:40,r:10,class:'f-ink'},svg);
+  el('circle',{cx:684,cy:40,r:10,class:'f-ink'},svg);
+  function read(i){
+    var d=D[i];
+    $('#norenRead').innerHTML='<b>'+d[0]+'年</b><span class="big">約'+d[1].toFixed(1)+'万店</span><small>'+d[2]+'</small>';
+    var gs=svg.querySelectorAll('.noren');
+    for(var j=0;j<gs.length;j++){gs[j].classList.toggle('sel',j===i)}
+  }
+  D.forEach(function(d,i){
+    var x=x0+i*(W+G),h=d[1]*k,last=i===D.length-1;
+    var g=el('g',{'class':'noren','tabindex':'0','role':'button','aria-label':d[0]+'年 約'+d[1]+'万店'},svg);
+    g.style.setProperty('--i',i);
+    [8,W/2-4,W-16].forEach(function(dx){el('rect',{x:x+dx,y:46,width:8,height:20,class:'f-ink'},g)});
+    el('rect',{x:x,y:top,width:W,height:h,class:last?'f-red':'f-blue'},g);
+    var sy=top+h*0.58;
+    [W/3,2*W/3].forEach(function(dx){el('rect',{x:x+dx-1.5,y:sy,width:3,height:top+h-sy,class:'f-paper'},g)});
+    tx(g,x+W/2,top+34,String(d[0]),{'class':'t-year','text-anchor':'middle'});
+    tx(g,x+W/2,top+h+38,d[1].toFixed(1),{'class':'t-val'+(last?' red':''),'text-anchor':'middle'});
+    el('rect',{x:x-4,y:top-4,width:W+8,height:h+8,class:'ring'},g);
+    g.addEventListener('click',function(){read(i)});
+    g.addEventListener('focus',function(){read(i)});
+    g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();read(i)}});
+  });
+  tx(svg,36,402,'2013年 → 2025年',{'class':'t-note'});
+  tx(svg,36,486,'×3.3',{'class':'t-bigx'});
+  tx(svg,36,524,'5.5万店 → 18.1万店',{'class':'t-note'});
+  var cx=x0+6*(W+G)+W/2, cy=516;
+  var st=el('g',{transform:'rotate(-10 '+cx+' '+cy+')'},svg);
+  el('circle',{cx:cx,cy:cy,r:36,fill:'none',stroke:'var(--red-ink)','stroke-width':4},st);
+  el('circle',{cx:cx,cy:cy,r:30,fill:'none',stroke:'var(--red-ink)','stroke-width':1.5},st);
+  tx(st,cx,cy-3,'初の',{'class':'t-stamp','text-anchor':'middle'});
+  tx(st,cx,cy+21,'減少',{'class':'t-stamp','text-anchor':'middle'});
+  read(D.length-1);
+})();
+
+/* REGIONS */
+(function(){
+  var R=[['アジア',27000,112400,'↓約1割減','dn'],['北米',17000,29400,'→横ばい','eq'],['欧州（ロシア含む）',6700,19200,'→横ばい','eq'],['中南米',2900,15300,'↑約2割増','up'],['大洋州',700,2800,'↑約1割増','up'],['中東',250,1600,'↑約2割増','up'],['アフリカ',150,800,'↑約2割増','up']];
+  var max=112400;
+  $('#regs').innerHTML=R.map(function(r){
+    var w=r[2]/max*100, inner=r[1]/r[2]*100, x=(r[2]/r[1]).toFixed(1);
+    return '<div class="reg"><div class="reg-top"><span class="reg-name">'+r[0]+'</span><span class="chip '+r[4]+'" style="color:var(--'+(r[4]==='up'?'teal-ink':r[4]==='dn'?'red-ink':'ink-soft')+')">'+r[3]+'</span><span class="reg-n">'+fmt(r[2])+'<small>店</small></span><span class="reg-x">×'+x+'</span></div><div class="reg-bar"><div class="b" style="width:'+w+'%"><i style="width:'+inner+'%"></i></div></div></div>';
+  }).join('');
+})();
+
+/* COUNTRIES */
+(function(){
+  var C=[['インドネシア',6580,2580],['ブラジル',4520,1670],['韓国',19800,1590],['タイ',5920,590],['英国',1820,560],['カナダ',3080,470],['オランダ',1550,370],['米国',26360,320],['メキシコ',7430,310],['ドイツ',1510,290],['イタリア',2160,-300],['台湾',7100,-340],['ロシア',2520,-670],['フランス',3390,-1290],['中国',63500,-15260]];
+  var S=3000;
+  var html='<div class="ct ct-axis"><div></div><div class="ct-plot"><span style="left:0">−3,000</span><span style="left:50%;transform:translateX(-50%)">0</span><span style="right:0">+3,000</span></div><div></div></div>';
+  html+=C.map(function(c){
+    var v=c[2],a=Math.min(Math.abs(v),S)/S*100,cut=Math.abs(v)>S;
+    var l=v<0?'<i class="nb'+(cut?' cut':'')+'" style="width:'+a+'%">'+(cut?'<span>目盛り外</span>':'')+'</i>':'';
+    var r=v>0?'<i class="pb" style="width:'+a+'%"></i>':'';
+    return '<div class="ct"><div class="ct-name">'+c[0]+'<small>'+fmt(c[1])+'店</small></div><div class="ct-plot"><div class="l">'+l+'</div><div class="r">'+r+'</div></div><div class="ct-d '+(v>0?'p':'n')+'">'+(v>0?'+':'−')+fmt(Math.abs(v))+'</div></div>';
+  }).join('');
+  $('#cts').innerHTML=html;
+})();
+
+/* CITIES + REASONS */
+(function(){
+  var S=70, avg=38.4/S*100;
+  var C=[['バンコク',66.6,'1位',''],['ジャカルタ',50.4,'1位',''],['ホーチミン',37.8,'1位',''],['モスクワ',35.4,'1位',''],['サンパウロ',30.8,'2位','1位はイタリア料理 41.4%'],['ドバイ',9.4,'4位','1位はインド料理 28.2%。中国15.2%、イタリア12.8%に次ぐ（タイと同率）']];
+  $('#cities').innerHTML=C.map(function(c){
+    return '<div class="brow"><div class="lab">'+c[0]+'<span class="rk">'+c[2]+'</span></div><div class="plot avg" style="--avg:'+avg+'%"><i style="width:'+(c[1]/S*100)+'%"></i></div><div class="val">'+c[1].toFixed(1)+'</div>'+(c[3]?'<div class="brow-x">'+c[3]+'</div>':'')+'</div>';
+  }).join('');
+  var Rr=[['味の良さ',69.1,''],['健康に配慮',54.6,''],['洗練されている・高級感',37.1,'']];
+  var h=Rr.map(function(c){return '<div class="brow"><div class="lab">'+c[0]+'</div><div class="plot"><i style="width:'+c[1]+'%"></i></div><div class="val">'+c[1].toFixed(1)+'</div></div>'}).join('');
+  h+='<div class="sep"><div class="brow"><div class="lab">「価格が高い」と回答</div><div class="plot red"><i style="width:40%"></i></div><div class="val">約40</div><div class="brow-x">報告書のまとめにある「4割程度」。別の質問の結果</div></div></div>';
+  $('#reasons').innerHTML=h;
+})();
+
+/* MICHELIN 74 */
+(function(){
+  dotGrid($('#michelin'),[{n:19,cls:'f-red'},{n:55,cls:'f-soft'}],10,30,11);
+})();
+
+/* ONIGIRI LADDER */
+(function(){
+  var svg=$('#ladder'),x0=40,sc=620/12;
+  function X(d){return x0+d*sc}
+  el('rect',{x:x0,y:118,width:620,height:4,class:'f-ink'},svg);
+  for(var d=0;d<=12;d+=2){
+    el('rect',{x:X(d)-1,y:112,width:2,height:16,class:'f-ink'},svg);
+    tx(svg,X(d),156,'$'+d,{'class':'t-note','text-anchor':'middle'});
+  }
+  el('rect',{x:X(2),y:108,width:X(3)-X(2),height:24,class:'f-blue'},svg);
+  el('rect',{x:X(2)-1,y:84,width:2,height:24,class:'f-ink'},svg);
+  tx(svg,X(3),34,'LA・日系スーパー',{'class':'t-note','text-anchor':'end'});
+  tx(svg,X(3),76,'$2〜3',{'class':'t-val','text-anchor':'end'});
+  el('circle',{cx:X(6),cy:120,r:15,class:'f-yel',stroke:'var(--ink)','stroke-width':3},svg);
+  el('rect',{x:X(6)-1,y:84,width:2,height:21,class:'f-ink'},svg);
+  tx(svg,X(6),34,'高所得層向け',{'class':'t-note','text-anchor':'middle'});
+  tx(svg,X(6),76,'$6',{'class':'t-val','text-anchor':'middle'});
+  tx(svg,X(6),196,'試験販売で「やや高額」の声',{'class':'t-note','text-anchor':'middle'});
+  el('circle',{cx:X(11),cy:120,r:15,class:'f-red',stroke:'var(--ink)','stroke-width':3},svg);
+  el('rect',{x:X(11)-1,y:84,width:2,height:21,class:'f-ink'},svg);
+  tx(svg,660,34,'NY・専門店',{'class':'t-note','text-anchor':'end'});
+  tx(svg,664,196,'ウナギおにぎり',{'class':'t-note','text-anchor':'end'});
+  tx(svg,660,76,'$11',{'class':'t-val','text-anchor':'end'});
+})();
+
+/* CHAIN (log scale) */
+(function(){
+  var lo=Math.log10(50),hi=Math.log10(20000);
+  function P(v){return (Math.log10(v)-lo)/(hi-lo)*100}
+  var rows=[['吉野家HD','2015年2月期→2025年12月末',649,1035],['ゼンショーHD','2015年3月期→2025年3月末',147,10521],['トリドールHD','2015年3月末→2025年12月末',102,924],['壱番屋','最新のみ（2026年2月末）',null,218],['力の源HD（一風堂）','最新のみ（2024年12月末）',null,140]];
+  var ticks=[100,1000,10000];
+  var h='<div class="chain-axis">'+ticks.map(function(t){return '<span style="left:'+P(t)+'%">'+fmt(t)+'店</span>'}).join('')+'</div>';
+  h+=rows.map(function(r){
+    var grid=ticks.map(function(t){return '<i class="gl" style="left:'+P(t)+'%"></i>'}).join('');
+    var body;
+    if(r[2]){
+      var a=P(r[2]),b=P(r[3]);
+      body='<div class="arr" style="left:'+a+'%;width:'+(b-a)+'%"></div><div class="pt s" style="left:'+a+'%"></div><div class="pt e" style="left:'+b+'%"></div><div class="mult" style="left:'+((a+b)/2)+'%">×'+(r[3]/r[2]>=10?Math.round(r[3]/r[2]):(r[3]/r[2]).toFixed(1))+'</div>';
+    }else{
+      body='<div class="pt o" style="left:'+P(r[3])+'%"></div><div class="mult only" style="left:'+P(r[3])+'%">'+fmt(r[3])+'店</div>';
+    }
+    var nums=r[2]?fmt(r[2])+'→'+fmt(r[3])+'店':fmt(r[3])+'店';
+    return '<div class="chain-row"><div class="chain-name">'+r[0]+'<small>'+nums+'<br>'+r[1]+'</small></div><div class="chain-plot">'+grid+body+'</div></div>';
+  }).join('');
+  $('#chain').innerHTML=h;
+})();
+
+/* PRICE RULER */
+(function(){
+  var S=400;
+  var R=[['米国・タイ／ベトナム料理のランチ','参考',8,10,'g','$8〜10'],['米国・寿司ランチ','',20,30,'','$20〜30'],['NY・カジュアルなおまかせ','',70,90,'','$70〜90'],['NY・高級おまかせ','食事代のみ',200,400,'r','$200〜400']];
+  var h=R.map(function(r){
+    var l=r[2]/S*100,w=(r[3]-r[2])/S*100,right=l+w,inbar=right>85;
+    return '<div class="rul"><div class="rul-lab">'+r[0]+(r[1]?'<small>'+r[1]+'</small>':'')+'</div><div class="rul-plot"><i class="'+r[4]+'" style="left:'+l+'%;width:'+w+'%"></i><b class="'+(inbar?'in-bar':'')+'" style="--r:'+(inbar?right:right)+'%">'+r[5]+'</b></div></div>';
+  }).join('');
+  h+='<div class="rul-axis">'+[0,100,200,300,400].map(function(v,i){return '<span style="left:'+(v/S*100)+'%;'+(i===0?'transform:none':i===4?'transform:translateX(-100%)':'')+'">$'+v+'</span>'}).join('')+'</div>';
+  $('#ruler').innerHTML=h;
+})();
+
+/* 100 DOTS (hearsay) and 33 DOTS */
+(function(){
+  var s=$('#hund');
+  for(var i=0;i<100;i++){
+    var cx=(i%10)*30+15,cy=Math.floor(i/10)*30+15;
+    if(i<90){el('circle',{cx:cx,cy:cy,r:11,fill:'none',stroke:'var(--red-ink)','stroke-width':2.5,'stroke-dasharray':'4 3.5'},s)}
+    else{el('circle',{cx:cx,cy:cy,r:11,class:'f-ink'},s)}
+  }
+  var t=$('#thirty');
+  dotGrid(t,[{n:12,cls:'f-red'},{n:12,cls:'f-blue'},{n:6,cls:'f-ink'},{n:3,cls:'f-soft'}],11,30,12);
+})();
+})();
 </script>
-</body>
-</html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(!window.THREE){return}
+var T=THREE, cs=getComputedStyle(document.documentElement);
+function $(s){return document.querySelector(s)}
+function C(n){return new T.Color(cs.getPropertyValue(n).trim())}
+var reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function ease(t){t=clamp(t,0,1);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+function mkRenderer(host){
+  var r;
+  host.hidden=false;
+  try{r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})}catch(e){host.hidden=true;return null}
+  r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  host.insertBefore(r.domElement,host.firstChild);
+  return r;
+}
+function whenVisible(host,fn){
+  var vis=true;
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){vis=es[0].isIntersecting},{threshold:0}).observe(host)}
+  (function f(t){requestAnimationFrame(f);if(vis)fn(t)})(0);
+}
+function drag(el,st){
+  var sx=0,sy=0,moved=0,down=false;
+  el.addEventListener('pointerdown',function(e){down=true;st.dragging=true;moved=0;sx=e.clientX;sy=e.clientY;st.vy=0;st.vx=0;st.touched=true;try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('grab')});
+  el.addEventListener('pointermove',function(e){
+    if(!down)return;
+    var dx=e.clientX-sx,dy=e.clientY-sy;sx=e.clientX;sy=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+    st.ry+=dx*.009;st.vy=dx*.009;
+    if(st.freeX){st.rx=clamp(st.rx+dy*.006,st.minX,st.maxX);st.vx=0}
+  });
+  function up(e,cancel){if(!down)return;down=false;st.dragging=false;el.classList.remove('grab');if(!cancel&&moved<6&&st.onTap)st.onTap(e)}
+  el.addEventListener('pointerup',function(e){up(e,false)});
+  el.addEventListener('pointercancel',function(e){up(e,true)});
+}
+function ndc(host,e){var b=host.getBoundingClientRect();return new T.Vector2(((e.clientX-b.left)/b.width)*2-1,-((e.clientY-b.top)/b.height)*2+1)}
+function label(txt,font,px,color,h){
+  var c=document.createElement('canvas'),s=3,fs=px*s,x=c.getContext('2d');
+  var f=font.replace('SIZE',fs);x.font=f;
+  var w=Math.ceil(x.measureText(txt).width)+12*s;c.width=w;c.height=Math.ceil(fs*1.5);
+  x=c.getContext('2d');x.font=f;x.fillStyle=color;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,c.height/2+fs*.04);
+  var tex=new T.CanvasTexture(c);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;
+  var sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.userData.bs=[h*w/c.height,h];sp.scale.set(h*w/c.height,h,1);sp.renderOrder=10;return sp;
+}
+var fontsReady=(document.fonts&&document.fonts.load)?Promise.all([document.fonts.load('400 40px "Dela Gothic One"','0123456789'),document.fonts.load('700 40px "Zen Kaku Gothic New"','万店年')]).catch(function(){}):Promise.resolve();
+
+/* ============ HERO GLOBE ============ */
+function globe(){
+  var host=$('#globe3d'),svg=$('#heroDots');if(!host)return;
+  var r=mkRenderer(host);if(!r)return;
+  var G=[{n:112,name:'アジア',v:'約11.2万店',c:C('--blue')},{n:29,name:'北米',v:'約2.9万店',c:C('--yellow')},{n:19,name:'欧州（ロシア含む）',v:'約1.9万店',c:C('--red')},{n:21,name:'その他',v:'約2.1万店',c:C('--teal')}];
+  var N=181,soft=C('--soft');
+  var scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.1,50);
+  scene.add(new T.AmbientLight(0xffffff,.62));
+  var dl=new T.DirectionalLight(0xffffff,.62);dl.position.set(3,4,5);scene.add(dl);
+  var grp=new T.Group();scene.add(grp);
+  /* fibonacci sphere → 4 continent-like patches */
+  var P=[],i;for(i=0;i<N;i++){var y=1-2*(i+.5)/N,rr=Math.sqrt(1-y*y),th=i*2.399963;P.push(new T.Vector3(Math.cos(th)*rr,y,Math.sin(th)*rr))}
+  var seeds=[new T.Vector3(.8,.3,-.1),new T.Vector3(-.8,.15,.35),new T.Vector3(-.1,-.1,-.95),new T.Vector3(-.2,-.8,.1)];
+  var left=P.map(function(p,k){return k}),order=[],grpOf=[];
+  for(var g=0;g<4;g++){
+    var sd=seeds[g].clone().normalize();
+    if(g<3){left.sort(function(a,b){return P[b].dot(sd)-P[a].dot(sd)});var take=left.splice(0,G[g].n);take.forEach(function(k){order.push(k);grpOf.push(g)})}
+    else{left.forEach(function(k){order.push(k);grpOf.push(g)})}
+  }
+  var posS=[],posG=[];
+  for(i=0;i<N;i++){posS.push(P[order[i]].clone());posG.push(new T.Vector3((i%13-6)*.225,(6.5-Math.floor(i/13))*.225,0))}
+  var core=new T.Mesh(new T.SphereGeometry(.935,48,32),new T.MeshLambertMaterial({color:C('--ink')}));grp.add(core);
+  var inst=new T.InstancedMesh(new T.SphereGeometry(.108,24,16),new T.MeshLambertMaterial({color:0xffffff}),N);
+  grp.add(inst);
+  var dummy=new T.Object3D(),base=[];
+  for(i=0;i<N;i++){base.push(G[grpOf[i]].c)}
+  var focus=null;
+  function paint(){for(var k=0;k<N;k++){inst.setColorAt(k,(focus===null||grpOf[k]===focus)?base[k]:soft)}inst.instanceColor.needsUpdate=true}
+  paint();
+  var st={ry:-.6,rx:.28,vy:0,vx:0,dragging:false,touched:false,freeX:true,minX:-.5,maxX:.8,onTap:null};
+  var mode='sphere',u=0,uT=0,intro=reduce?9:0,tgtRy=0,tgtRx=.28;
+  var tip=host.querySelector('.gl-tip'),ray=new T.Raycaster();
+  function pick(e){
+    ray.setFromCamera(ndc(host,e),cam);var h=ray.intersectObject(inst);
+    return h.length&&h[0].instanceId!=null?grpOf[h[0].instanceId]:null;
+  }
+  function setFocus(g,e){
+    if(g!==focus){focus=g;paint();syncLegend()}
+    if(g===null||!e){tip.hidden=true;return}
+    var b=host.getBoundingClientRect();tip.hidden=false;tip.textContent=G[g].name+'　'+G[g].v;
+    tip.style.left=(e.clientX-b.left)+'px';tip.style.top=(e.clientY-b.top)+'px';
+  }
+  host.addEventListener('pointermove',function(e){if(st.dragging||e.pointerType==='touch')return;setFocus(pick(e),e)});
+  host.addEventListener('pointerleave',function(){if(!st.dragging)setFocus(null)});
+  st.onTap=function(e){var g=pick(e);setFocus(g===focus?null:g,e)};
+  drag(host,st);
+  var lis=[].slice.call(document.querySelectorAll('#heroLegend li'));
+  function syncLegend(){lis.forEach(function(li,k){li.classList.toggle('on',focus===k);li.classList.toggle('off',focus!==null&&focus!==k)})}
+  lis.forEach(function(li,k){li.setAttribute('data-g',k);li.tabIndex=0;li.setAttribute('role','button');
+    function go(){setFocus(focus===k?null:k,null)}
+    li.addEventListener('click',go);li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+  var btns=[].slice.call(host.parentNode.querySelectorAll('.gl-tools button'));
+  function setMode(m){
+    mode=m;uT=m==='grid'?1:0;
+    if(m==='grid'){tgtRy=Math.round(st.ry/(Math.PI*2))*Math.PI*2;tgtRx=.1}
+    btns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-m')===m?'true':'false')});
+    if(reduce)u=uT;
+  }
+  btns.forEach(function(b){b.addEventListener('click',function(){setMode(b.getAttribute('data-m'))})});
+  function size(){var w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  if('ResizeObserver' in window)new ResizeObserver(size).observe(host);else addEventListener('resize',size);size();
+  var last=performance.now(),t0=last,dirty=true;
+  function place(){
+    for(var k=0;k<N;k++){
+      var lu=ease(u*1.6-(k/N)*.6),p=posS[k].clone().lerp(posG[k],lu);
+      var sc=ease(intro*1.9-(k/N)*.9);
+      dummy.position.copy(p);dummy.scale.setScalar(Math.max(.001,sc*(1+lu*.0)));dummy.updateMatrix();inst.setMatrixAt(k,dummy.matrix);
+    }
+    inst.instanceMatrix.needsUpdate=true;core.scale.setScalar(Math.max(.001,1-u*1.6)*Math.min(1,intro*2));
+  }
+  svg.style.display='none';
+  whenVisible(host,function(now){
+    var dt=Math.min(.05,(now-last)/1000);last=now;
+    if(intro<1){intro=Math.min(1,intro+dt/1.1);dirty=true}
+    if(u!==uT){var d=uT-u,s=dt/1.15;u=Math.abs(d)<s?uT:u+Math.sign(d)*s;dirty=true}
+    if(dirty){place();dirty=false}
+    if(!st.dragging){
+      if(mode==='grid'){st.ry+=(tgtRy-st.ry)*Math.min(1,dt*5);st.rx+=(tgtRx-st.rx)*Math.min(1,dt*5);st.vy*=.9}
+      else{st.ry+=st.vy;st.vy*=.94;if(!reduce&&focus===null)st.ry+=dt*.28;st.rx+=(tgtRx-st.rx)*Math.min(1,dt*2)*(st.touched?0:1)}
+    }
+    grp.rotation.set(st.rx,st.ry,0);
+    var half=1.18+u*.5,dist=(half*1.12)/Math.tan(cam.fov*Math.PI/360);
+    dist=Math.max(dist,(half*1.12)/(Math.tan(cam.fov*Math.PI/360)*cam.aspect));
+    cam.position.set(0,0,dist);cam.lookAt(0,0,0);
+    r.render(scene,cam);
+  });
+  host.setAttribute('role','img');
+  host.setAttribute('aria-label',svg.getAttribute('aria-label')+'。ドラッグで回転できる。');
+}
+
+/* ============ 3D TOWERS ============ */
+function towers(){
+  var host=$('#tower3d'),fig=$('#towerFig');if(!host)return;
+  fig.hidden=false;
+  var r=mkRenderer(host);if(!r){fig.hidden=true;return}
+  var D=[[2013,5.5,'2006年は約2.4万店（参考値）。そこから約2.3倍'],[2015,8.9,'前回比 約1.6倍'],[2017,11.8,'前回比 約1.3倍'],[2019,15.6,'前回比 約1.3倍'],[2021,15.9,'前回比 微増（コロナ禍）'],[2023,18.7,'前回比 約1.2倍'],[2025,18.1,'前回比 約6,000店の減少。調査開始以来はじめて']];
+  var ink=C('--ink'),blue=C('--blue'),red=C('--red'),yel=C('--yellow'),deep=C('--paper-deep');
+  var scene=new T.Scene(),cam=new T.PerspectiveCamera(28,1,.1,80);
+  scene.add(new T.AmbientLight(0xffffff,.6));
+  var dl=new T.DirectionalLight(0xffffff,.6);dl.position.set(-4,8,6);scene.add(dl);
+  var grp=new T.Group();scene.add(grp);
+  var K=.2,PITCH=1.2,W=.66,FW=8.6,FD=3.2;
+  var floor=new T.Mesh(new T.BoxGeometry(FW,.14,FD),new T.MeshBasicMaterial({color:deep}));floor.position.y=-.07;grp.add(floor);
+  var fe=new T.LineSegments(new T.EdgesGeometry(floor.geometry),new T.LineBasicMaterial({color:ink,transparent:true,opacity:.55}));fe.position.y=-.07;grp.add(fe);
+  /* guide rings */
+  var lm=new T.LineBasicMaterial({color:ink,transparent:true,opacity:.22});
+  [5,10,15].forEach(function(v){
+    var h=v*K,a=FW/2,b=FD/2,pts=[[-a,-b],[a,-b],[a,b],[-a,b]].map(function(p){return new T.Vector3(p[0],h,p[1])});
+    var g=new T.BufferGeometry().setFromPoints(pts);var l=new T.LineLoop(g,lm);grp.add(l);
+  });
+  var bars=[],vals=[],startT=null,sel=6;
+  var D0='400 SIZEpx "Dela Gothic One", "Zen Kaku Gothic New", sans-serif';
+  var ready=false,labels=[];
+  var geo=new T.BoxGeometry(W,1,W),egeo=new T.EdgesGeometry(geo);
+  D.forEach(function(d,i){
+    var m=new T.Mesh(geo,new T.MeshLambertMaterial({color:i===6?red:blue}));
+    m.position.x=(i-3)*PITCH;m.userData.i=i;m.scale.y=.001;
+    var e=new T.LineSegments(egeo,new T.LineBasicMaterial({color:ink,transparent:true,opacity:.6}));m.add(e);
+    grp.add(m);bars.push(m);
+  });
+  function paint(){bars.forEach(function(m,i){m.material.color.copy(i===6?red:blue);m.material.emissive.setRGB(i===sel?.24:0,i===sel?.24:0,i===sel?.24:0)})}
+  paint();
+  /* peak line */
+  var pl=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(-FW/2,18.7*K,0),new T.Vector3(FW/2,18.7*K,0)]),new T.LineDashedMaterial({color:red,dashSize:.16,gapSize:.1}));pl.computeLineDistances();grp.add(pl);
+  fontsReady.then(function(){
+    D.forEach(function(d,i){
+      var y=label(String(d[0]),D0,26,cs.getPropertyValue('--ink').trim(),.34);y.position.set((i-3)*PITCH,.26,W/2+.55);grp.add(y);
+      var v=label(d[1].toFixed(1),D0,34,i===6?cs.getPropertyValue('--red-ink').trim():cs.getPropertyValue('--ink').trim(),.42);v.userData.i=i;grp.add(v);vals.push(v);
+    });
+    [5,10,15].forEach(function(n){var l=label(n+'万',D0,22,cs.getPropertyValue('--ink-soft').trim(),.28);l.position.set(-FW/2-.1,n*K+.2,FD/2);grp.add(l)});
+    var pk=label('2023年のピーク 18.7',D0,22,cs.getPropertyValue('--red-ink').trim(),.3);pk.position.set(-FW/2+1.55,18.7*K+.3,0);grp.add(pk);
+    ready=true;
+  });
+  var rd=$('#towerRead');
+  function read(i){sel=i;paint();rd.hidden=false;rd.innerHTML='<b>'+D[i][0]+'年</b><span class="big">約'+D[i][1].toFixed(1)+'万店</span><small>'+D[i][2]+'</small>'}
+  read(6);
+  var st={ry:-.55,rx:.42,vy:0,vx:0,dragging:false,touched:false,freeX:true,minX:.05,maxX:.9,onTap:null};
+  var ray=new T.Raycaster();
+  st.onTap=function(e){ray.setFromCamera(ndc(host,e),cam);var h=ray.intersectObjects(bars);if(h.length)read(h[0].object.userData.i)};
+  drag(host,st);
+  function size(){var w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  if('ResizeObserver' in window)new ResizeObserver(size).observe(host);else addEventListener('resize',size);size();
+  var last=performance.now();
+  whenVisible(host,function(now){
+    var dt=Math.min(.05,(now-last)/1000);last=now;
+    if(startT===null)startT=now;
+    var el=(now-startT)/1000;
+    bars.forEach(function(m,i){
+      var h=D[i][1]*K,s=reduce?1:ease((el-.15*i)/.9);
+      m.scale.y=Math.max(.001,h*s);m.position.y=m.scale.y/2;
+    });
+    var nar=cam.aspect<1.2,ls=nar?1.45:1;
+    grp.children.forEach(function(c){if(c.userData.bs)c.scale.set(c.userData.bs[0]*ls,c.userData.bs[1]*ls,1)});
+    vals.forEach(function(v){var i=v.userData.i;v.position.set((i-3)*PITCH,bars[i].scale.y+.34*ls,0);v.visible=bars[i].scale.y>.2});
+    if(!st.dragging){st.ry+=st.vy;st.vy*=.93;if(!st.touched&&!reduce){st.ry=(nar?-.95:-.55)+Math.sin(el*.55)*.32}}
+    grp.rotation.set(st.rx,st.ry,0);
+    var th=Math.tan(cam.fov*Math.PI/360),d=Math.max(4.1/th,(nar?4.5:6.2)/(th*cam.aspect));
+    cam.position.set(0,2.4,d);cam.lookAt(0,1.55,0);
+    r.render(scene,cam);
+  });
+  host.setAttribute('role','img');
+  host.setAttribute('aria-label','2013年から2025年までの海外の日本食レストラン数を立体の棒で表した図。ドラッグで回転、棒をタップすると数字が出る。');
+}
+try{globe()}catch(e){var s=$('#heroDots');if(s)s.style.display='';var h=$('#globe3d');if(h)h.hidden=true}
+try{towers()}catch(e){var f2=$('#towerFig');if(f2)f2.hidden=true}
+})();
+
+</script>
+
+</body></html>
