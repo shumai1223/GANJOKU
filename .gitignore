@@ -1,0 +1,8 @@
+media/
+cache/
+out/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/stars.8.json
+data/raw/starnames.json
