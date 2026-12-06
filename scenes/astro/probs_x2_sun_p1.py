@@ -9,7 +9,7 @@ from model import astro_prob_x2 as P
 
 C, R = (3.9, 0.2), 1.9
 ANG_B = 55.0
-CORONA_COL = "#EAF2FF"
+CORONA_COL = "#FFF6DC"
 
 
 class ProbsX2SunP1(SciScene, QuizMixin):
@@ -18,14 +18,14 @@ class ProbsX2SunP1(SciScene, QuizMixin):
         Tm = P.SUN_TEMP_C
         c3 = v3(*C)
         sun = sun_disc(C, R, spots=[(8, -2), (11, 14), (14, -34), (4, -42)], spot_size=0.26, fill="#FFC93A")
-        cor = corona_ring(C, R, 0.5, color=CORONA_COL, opacity=0.28)
+        cor = corona_ring(C, R, 0.5, color=CORONA_COL, opacity=0.55)
         prom = prominence_arc(C, R, ANG_B, w=0.5, h=0.65)
         sp = P.sunspot_xy(8, -2)
         sp_pos = v3(C[0] - R * sp[0], C[1] + R * sp[1])
-        lc_line = Line(sp_pos + v3(0.1, -0.1), sp_pos + v3(0.75, -0.65), color=th.WARN, stroke_width=3)
+        lc_line = Line(sp_pos + v3(0.1, -0.1), sp_pos + v3(0.75, -0.65), color="#2A1A10", stroke_width=3)
         lets = VGroup(T("A", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(polar(c3, R + 1.0, 155)),
                       T("B", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(polar(c3, R + 1.2, ANG_B + 10)),
-                      T("C", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(sp_pos + v3(0.95, -0.85)))
+                      T("C", th.SIZE_BODY, "#2A1A10", weight="BOLD").move_to(sp_pos + v3(0.95, -0.85)))
         la_line = Line(polar(c3, R + 0.85, 155), polar(c3, R + 0.3, 155), color=th.WARN, stroke_width=3)
         fig = VGroup(cor, sun, prom, lets, lc_line, la_line)
         moon = Circle(radius=R + 0.04, stroke_width=0, fill_color=th.BG, fill_opacity=1).move_to(c3).set_z_index(3)
