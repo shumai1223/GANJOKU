@@ -16,8 +16,8 @@ class ProbsX1K27B(AstroScene):
         # ---- 問2
         marks = {("21時" if n.startswith("上") else n): (-v) % 360.0 for n, v in P.CAS_PSI.items()}
         g, cas, labs = cas_wheel(CEN, marks=marks)
-        fig = VGroup(g, T("11月29日 午後9時のカシオペヤ座の位置", th.SIZE_NOTE, th.MUTED).move_to(pt(CEN[0], CEN[1] - 2.7 + 0.05)))
-        self.ask(K + " 問2", pg, ["図は北の空のカシオペヤ座と", "北極星の位置（模式図）。", "(1) 11月29日、Gの位置に見られる", "　　のは何時ごろか。", "(2) 2月28日午前0時の位置を", "　　A〜Gから選べ。"],
+        fig = VGroup(g)
+        self.ask(K + " 問2", pg, ["図は11月29日21時の北の空", "（上がその時のカシオペヤ座）。", "(1) 11月29日、Gの位置に見られる", "　　のは何時ごろか。", "(2) 2月28日午前0時の位置を", "　　A〜Gから選べ。"],
                  fig=fig, narr=["問2。図は、北の空に見える、カシオペヤ座と北極星の位置を、模式的に表したものです。",
                                 "1つ目。11月29日に、カシオペヤ座がGの位置に見られるのは、何時ごろでしょうか。",
                                 "2つ目。2月28日の午前0時に見られる位置を、AからGから選びなさい。"],
@@ -59,11 +59,11 @@ class ProbsX1K27B(AstroScene):
         self.finish(f"答え  (2) {ANS2['2']}", f"答えは、{ANS2['2']}です。")
         # ---- 問3
         self.drop(m2)
-        sp = SkyPanel(center=(3.6, 0.45), size=(6.6, 4.5), az_span=95.0, alt_max=62.0)
+        sp = SkyPanel(center=(3.6, 0.45), size=(6.6, 4.5), az_span=95.0, alt_max=72.0)
         g3 = VGroup(sp.frame)
         for nm, h in P.ORI_POS.items():
             g3.add(sp.const_at_hour_angle("Ori", h, th.TEXT))
-            g3.add(T(nm, th.SIZE_NOTE, th.WARN, weight="BOLD").move_to(pt(sp.center_of("Ori", h)[0], 2.4)))
+            g3.add(T(nm, th.SIZE_NOTE, th.WARN, weight="BOLD").move_to(pt(sp.center_of("Ori", h)[0], 2.55)))
         self.clear_q()
         self.ask(K + " 問3", pg, ["図は12月10日20時から翌4時まで", "2時間ごとのオリオン座。Cは南中。", "(1) 2か月後の2月10日18時の", "　　位置をA〜Eから選べ。", "(2) 図の日から約何か月後か。", "　① 20時にEの位置　② 0時に真西"],
                  fig=g3, narr=["問3。図は、12月10日の午後8時から、翌日の午前4時まで、2時間ごとに観測した、オリオン座の位置です。Cは、オリオン座が南中した位置です。",

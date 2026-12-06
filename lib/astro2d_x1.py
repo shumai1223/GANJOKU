@@ -546,18 +546,20 @@ def doy_x(ch: Chart, doy: int, start_doy=32):
 
 
 # ======================================================================================================== 棒のかげ
-def shadow_view(center=(3.6, 0.2), scale=1.1, half=(2.9, 2.2)):
+def shadow_view(center=(3.6, 0.2), scale=1.1, half=(2.9, 2.2), pole_dx=0.0):
     """棒のかげの先の軌跡の俯瞰図（資料p195図2と同じ向き：西が上・東が下・南が左・北が右）。
     画面座標 = (北, 西)×scale。かげの長さは棒の高さ=1 の倍数。"""
-    cx, cy = center
+    fx, cy = center                      # 枠の中心
+    cx = fx + pole_dx                    # 棒の位置（pole_dx<0 で左へ寄せ、北側を広くとる）
     g = VGroup()
     frame = Rectangle(width=2 * half[0], height=2 * half[1], stroke_color=th.LINE, stroke_width=3,
-                      fill_color="#101A33", fill_opacity=1).move_to(pt(cx, cy))
+                      fill_color="#101A33", fill_opacity=1).move_to(pt(fx, cy))
     g.add(frame)
-    g.add(Line(pt(cx - half[0] + 0.1, cy), pt(cx + half[0] - 0.1, cy), color=th.MUTED, stroke_width=2))
+    g.add(Line(pt(fx - half[0] + 0.1, cy), pt(fx + half[0] - 0.1, cy), color=th.MUTED, stroke_width=2))
     g.add(Line(pt(cx, cy - half[1] + 0.1), pt(cx, cy + half[1] - 0.1), color=th.MUTED, stroke_width=2))
-    for n, x, y in (("南", -half[0] + 0.3, 0.0), ("北", half[0] - 0.3, 0.0), ("西", 0.0, half[1] - 0.25), ("東", 0.0, -half[1] + 0.25)):
-        g.add(label(n, cx + x, cy + y, 34, th.WARN, True).set_z_index(3))
+    for n, x, y in (("南", fx - half[0] + 0.3, cy), ("北", fx + half[0] - 0.3, cy),
+                    ("西", cx, cy + half[1] - 0.25), ("東", cx, cy - half[1] + 0.25)):
+        g.add(label(n, x, y, 34, th.WARN, True).set_z_index(3))
     g.add(Dot(pt(cx, cy), radius=0.07, color=th.TEXT))
 
     def to_screen(north, west):
@@ -598,7 +600,9 @@ def dir_arrow(ring: Ring, theta_e: float, dir_deg: float, color=th.OK, name: str
     g = VGroup(ar)
     if name:
         perp = np.array([-d[1], d[0], 0.0])
-        lab = T(name, th.SIZE_NOTE, color, weight="BOLD").move_to(p0 + at * t * d + 0.27 * side * perp)
+        lab = T(name, th.SIZE_NOTE, color, weight="BOLD")
+        off = 0.5 * (abs(perp[0]) * lab.width + abs(perp[1]) * lab.height) + 0.14
+        lab.move_to(p0 + at * t * d + off * side * perp)
         g.add(lab)
     return g
 
@@ -673,3 +677,54 @@ def cas_wheel(center=(3.6, 0.4), R=2.2, scale=0.052, marks: dict | None = None, 
         g.add(t)
         labs[name] = t
     return g, cas, labs
+
+
+# ======================================================================================================== 季節の地球（公転図）
+class SeasonOrbit:
+    """太陽を中心に、地軸を同じ向きに傾けた地球を A(左)・B(上)・C(右)・D(下) に置いた公転図（資料の図の配置）。
+    地軸の北は右上に傾く。したがって 左＝北半球が太陽側に傾く(夏至)、右＝冬至、上＝春分、下＝秋分（反時計回り＝A→D→C→B）。"""
+    POS = {"A": 180.0, "B": 90.0, "C": 0.0, "D": 270.0}
+
+    def __init__(self, center=(3.55, 0.25), rx=2.55, ry=1.45, r_earth=0.42, tags=None, tilt=A.EPS, arrow=True, labels=True,
+                 night=True, axis_len=0.78):
+        self.cx, self.cy, self.rx, self.ry, self.r = center[0], center[1], rx, ry, r_earth
+        self.tilt = tilt
+        g = VGroup()
+        orb = Ellipse(width=2 * rx, height=2 * ry, stroke_color=th.EARTH, stroke_width=3.5).move_to(pt(*center))
+        g.add(orb)
+        sun = Circle(radius=0.3, stroke_width=0, fill_color=th.SUN, fill_opacity=1).move_to(pt(*center))
+        g.add(sun)
+        self.earth, self.tag = {}, {}
+        for k, a in self.POS.items():
+            p = self.pos(k)
+            eg = VGroup()
+            disc = Circle(radius=r_earth, stroke_color=th.EARTH, stroke_width=3.5, fill_color="#14325A", fill_opacity=1).move_to(p)
+            eg.add(disc)
+            if night:
+                # 太陽と反対側の半円を暗く
+                to_sun = (pt(*center) - p)
+                to_sun = to_sun / np.linalg.norm(to_sun)
+                ang0 = math.degrees(math.atan2(to_sun[1], to_sun[0])) + 90.0   # 太陽側の反対の半円の始点
+                pts = [p] + [p + r_earth * np.array([math.cos(math.radians(ang0 + s_)), math.sin(math.radians(ang0 + s_)), 0.0]) for s_ in np.linspace(0, 180, 30)]
+                eg.add(Polygon(*pts, stroke_width=0, fill_color="#05080F", fill_opacity=0.65))
+            n = np.array([math.sin(math.radians(tilt)), math.cos(math.radians(tilt)), 0.0])
+            eg.add(Line(p - n * axis_len, p + n * axis_len, color=th.AXIS, stroke_width=4))
+            g.add(eg)
+            self.earth[k] = eg
+            if labels:
+                out = (p - pt(*center))
+                out = out / np.linalg.norm(out)
+                t = T((tags or {}).get(k, k), th.SIZE_NOTE, th.TEXT, weight="BOLD")
+                t.move_to(p + out * 0.78 + (pt(0, 0.0) if abs(out[0]) < 0.5 else pt(0, 0)))
+                g.add(t)
+                self.tag[k] = t
+        if arrow:
+            a0, a1 = math.radians(215), math.radians(240)
+            pa = pt(center[0] + (rx + 0.22) * math.cos(a0), center[1] + (ry + 0.22) * math.sin(a0))
+            pb = pt(center[0] + (rx + 0.22) * math.cos(a1), center[1] + (ry + 0.22) * math.sin(a1))
+            g.add(Arrow(pa, pb, buff=0, color=th.EARTH, stroke_width=5, max_tip_length_to_length_ratio=0.5))
+        self.group = g
+
+    def pos(self, k):
+        a = math.radians(self.POS[k])
+        return pt(self.cx + self.rx * math.cos(a), self.cy + self.ry * math.sin(a))

@@ -12,7 +12,7 @@
 from __future__ import annotations
 import math
 import numpy as np
-from manim import (VGroup, Circle, Polygon, Line, Arrow, Arc, Rectangle, RoundedRectangle, Dot, Ellipse, FadeIn,
+from manim import (DoubleArrow, ParametricFunction, Annulus, VMobject, VGroup, Circle, Polygon, Line, Arrow, Arc, Rectangle, RoundedRectangle, Dot, Ellipse, FadeIn,
                    FadeOut, ORIGIN, UP, DOWN, LEFT, RIGHT, PI, always_redraw, DashedVMobject, ArcBetweenPoints)
 from . import theme as th
 from .text import T, M, Tex
@@ -286,26 +286,42 @@ def eclipse_fig(kind: str, x_sun: float = -5.8, y: float = 0.1, scale: float = 0
 
 
 # ---------------------------------------------------------------- 太陽の像
-def sun_disc(center, R=1.35, spots: list | None = None, lon_shift: float = 0.0, fill=th.SUN, board: bool = False):
+def sun_disc(center, R=1.35, spots: list | None = None, lon_shift: float = 0.0, fill=th.SUN, board: bool = False,
+             spot_size: float = 0.13, west_left: bool = True):
     """太陽の像。spots=[(緯度, 経度)] を lon_shift だけ西へ回した位置に描く（正射影。周辺ほど横につぶれる）。
-    経度が ±90° を越えた点は裏側で描かない。"""
+    経度が ±90° を越えた点は裏側で描かない。west_left=True は 資料の図4（北が上・西が左・東が右）と同じ向き。"""
     g = VGroup()
+    sgn = -1.0 if west_left else 1.0
     if board:
         g.add(Rectangle(width=2 * R + 0.5, height=2 * R + 0.5, stroke_color=th.LINE, stroke_width=3,
-                        fill_color="#2C3550", fill_opacity=1).move_to(np.array(center, float)))
-    g.add(Circle(radius=R, stroke_color=th.TEXT, stroke_width=3, fill_color=fill, fill_opacity=1).move_to(np.array(center, float)))
+                        fill_color="#2C3550", fill_opacity=1).move_to(v3(center[0], center[1])))
+    g.add(Circle(radius=R, stroke_color=th.TEXT, stroke_width=3, fill_color=fill, fill_opacity=1).move_to(v3(center[0], center[1])))
     for lat, lon in (spots or []):
         L = lon + lon_shift
         if abs(L) >= 88:
             continue
         x, y, z = P.sunspot_xy(lat, L)
-        p = v3(center[0] + R * x, center[1] + R * y)
-        size = 0.13
-        e = Ellipse(width=size * max(z, 0.15), height=size, stroke_width=0, fill_color="#2A1A10", fill_opacity=1)
-        e.rotate(math.atan2(y, x))
+        p = v3(center[0] + sgn * R * x, center[1] + R * y)
+        e = Ellipse(width=spot_size * max(z, 0.15), height=spot_size, stroke_width=0, fill_color="#2A1A10", fill_opacity=1)
+        e.rotate(math.atan2(y, sgn * x))
         e.move_to(p)
         g.add(e)
     return g
+
+
+def prominence_arc(center, R, ang_deg: float, w: float = 0.55, h: float = 0.7, color="#FF6B4A") -> VMobject:
+    """縁（角度 ang_deg）から噴き出す炎のような形（プロミネンス）。太い弧で描く。"""
+    c = v3(center[0], center[1])
+    base = polar(c, R, ang_deg)
+    out = np.array([math.cos(d2r(ang_deg)), math.sin(d2r(ang_deg)), 0.0])
+    tan = np.array([-out[1], out[0], 0.0])
+    f = lambda t: base + tan * (w * math.cos(t)) + out * (h * math.sin(t) - 0.04)
+    return ParametricFunction(f, t_range=[0, math.pi], stroke_color=color, stroke_width=14, fill_opacity=0).set_z_index(1)
+
+
+def corona_ring(center, R, width: float = 0.45, color="#FFE9B0", opacity: float = 0.22) -> Annulus:
+    """コロナ（太陽をとりまく淡い層）。べた塗りの輪。"""
+    return Annulus(inner_radius=R, outer_radius=R + width, stroke_width=0, fill_color=color, fill_opacity=opacity).move_to(v3(center[0], center[1])).set_z_index(-1)
 
 
 # ---------------------------------------------------------------- 太陽系
@@ -548,3 +564,28 @@ def lunar_option(kind: str, r: float = 0.6, center=ORIGIN) -> VGroup:
         dark = disc_intersection((cx, cy), r, (sx, sy), Rr)
     g.add(Polygon(*[v3(x, y) for x, y in dark], stroke_width=0, fill_color=NIGHT, fill_opacity=1))
     return g
+
+
+# ---------------------------------------------------------------- 同じ大きさに見える天体の図（課題32）
+def cone_fig(xe: float, xs: float, y: float, rs: float, b_over_a: float, body_col=th.MOON, body="金星",
+             la: str = "距離 a", lb: str = "距離 b", lc: str = "直径 c", ld: str = "直径 d") -> dict:
+    """地球(xe)から、遠い天体（太陽, 半径 rs, 位置 xs）を見る視線の円すい。途中（距離の比 b/a）に置いた天体が
+    『太陽と同じ大きさに見えると仮定した直径 d』= c × b/a を線分で示す。縮尺は実際と違う（天体の大きさだけ誇張）。
+    戻り値 dict(group, earth, sun, cone, seg_d, dot, br_a, br_b, xv)。"""
+    xv = xe + b_over_a * (xs - xe)
+    earth = Circle(radius=0.17, stroke_width=0, fill_color=th.EARTH, fill_opacity=1).move_to(v3(xe, y))
+    sun = Circle(radius=rs, stroke_width=0, fill_color=th.SUN, fill_opacity=1).move_to(v3(xs, y))
+    top = Line(v3(xe, y), v3(xs, y + rs), color=th.LINE, stroke_width=3)
+    bot = Line(v3(xe, y), v3(xs, y - rs), color=th.LINE, stroke_width=3)
+    dh = rs * b_over_a
+    seg = Line(v3(xv, y - dh), v3(xv, y + dh), color=th.HINT, stroke_width=6)
+    dot = Circle(radius=max(dh / 33.0, 0.05), stroke_width=0, fill_color=body_col, fill_opacity=1).move_to(v3(xv, y))
+    ya, yb = y + rs + 0.45, y - rs - 0.55
+    br_a = VGroup(DoubleArrow(v3(xe, ya), v3(xs, ya), buff=0, color=th.TEXT, stroke_width=3, tip_length=0.15),
+                  T(la, th.SIZE_NOTE, th.TEXT).move_to(v3((xe + xs) / 2, ya + 0.3)))
+    br_b = VGroup(DoubleArrow(v3(xe, yb), v3(xv, yb), buff=0, color=th.TEXT, stroke_width=3, tip_length=0.15),
+                  T(lb, th.SIZE_NOTE, th.TEXT).move_to(v3((xe + xv) / 2, yb - 0.3)))
+    tc = T(lc, th.SIZE_NOTE, th.BG, weight="BOLD").move_to(v3(xs, y))
+    td = T(ld, th.SIZE_NOTE, th.HINT).move_to(v3(xv + 0.55, y + dh + 0.35))
+    g = VGroup(top, bot, earth, sun, tc)
+    return dict(group=g, earth=earth, sun=sun, cone=VGroup(top, bot), seg_d=seg, dot=dot, br_a=br_a, br_b=br_b, xv=xv, tc=tc, td=td)

@@ -22,7 +22,7 @@ class ProbsX2K31Method(SciScene, QuizMixin):
         v = VenusOrbitView(center=VC, scale=VS, planet_r=0.1, sun_r=0.17)
         em = v.earth_mark(PHI_E)
         el = T("地球", th.SIZE_NOTE, th.EARTH).move_to(v.epos(PHI_E) + v3(-0.8, -0.05))
-        sl = T("太陽", th.SIZE_NOTE, th.SUN).move_to(v.c + v3(0.0, -0.5))
+        sl = T("太陽", th.SIZE_NOTE, th.SUN).move_to(v.c + v3(0.7, -0.05))
         self.play(FadeIn(VGroup(v.group, em, el, sl)), run_time=0.8)
         # ① 接線
         tA = P.K31_METHOD_PHI["A"]
@@ -38,7 +38,7 @@ class ProbsX2K31Method(SciScene, QuizMixin):
         self.sync(0.2)
         # 地球から太陽方向(真上)と接線のなす角
         ang = Arc(radius=0.9, start_angle=PI / 2, angle=math.acos(np.dot(u, UP)) * (1 if u[0] < 0 else -1), arc_center=e, color=th.WARN, stroke_width=5)
-        lab = T(f"最大離角 約{m['book_max_elong']}°", th.SIZE_NOTE, th.WARN).move_to(e + v3(1.45, 0.62))
+        lab = T(f"最大離角 約{m['book_max_elong']}°", th.SIZE_NOTE, th.WARN).move_to(e + v3(0.0, -0.62))
         self.say("接線と、太陽の向きとの角を、最大離角といいます。約47度です。", "せっせんと、たいようの むきとの かくを、さいだい りかくと いいます。やく よんじゅうなな どです。")
         self.play(Create(ang), FadeIn(lab), run_time=0.9)
         self.sync(0.3)
