@@ -8,6 +8,8 @@ from render import render  # noqa
 spec = sys.argv[1]
 mod, attr = spec.split(":")
 lst = getattr(importlib.import_module(mod), attr)
+a, b = (sys.argv[2].split(":") if len(sys.argv) > 2 else ("", ""))
+lst = lst[int(a or 0):int(b) if b else None]
 for f, c in lst:
     render(f, c, 30)
 print("LIST DONE", spec)
