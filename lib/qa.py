@@ -28,7 +28,7 @@ def _walk(mobs, texts, shapes, skip=False):
     for m in mobs:
         sk = skip or getattr(m, "qa_skip", False)
         if isinstance(m, TEXT_TYPES):
-            if not sk and len(m.submobjects) > 0:
+            if not sk and len(m.submobjects) > 0 and m.get_fill_opacity() > 0.02:
                 texts.append(m)
             continue
         if isinstance(m, VMobject) and m.has_points() and not sk:

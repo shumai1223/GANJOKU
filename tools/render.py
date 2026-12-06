@@ -18,8 +18,12 @@ def src_hash(scene_file: Path, extra_dirs=("lib", "model"), fps=30, res="1920x10
     h = hashlib.sha1()
     h.update(f"{fps}|{res}".encode())
     h.update(scene_file.read_bytes())
+    in_physics = "/physics/" in str(scene_file).replace("\\", "/")
     for d in extra_dirs:
         for p in sorted((ROOT / d).rglob("*.py")):
+            # 物理担当の部品（lib/phys_*.py, model/physics*.py）は物理以外のシーンのキャッシュに影響させない
+            if not in_physics and (p.name.startswith("phys_") or p.name.startswith("physics")):
+                continue
             h.update(p.read_bytes())
     for p in sorted((ROOT / "data").glob("*.json")) + sorted((ROOT / "data").glob("*.npy")):
         h.update(p.name.encode()); h.update(str(p.stat().st_size).encode())

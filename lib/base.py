@@ -95,11 +95,15 @@ class SciScene(Scene):
         self._sub = grp
         self.add(grp)
 
-    def sync(self, pad: float = 0.3, keep_sub: bool = False):
-        """音声（と字幕の最低表示時間）が終わるまで待ち、字幕を消す。"""
+    def sync(self, pad: float = 0.3, keep_sub: bool = False, freeze: bool = False):
+        """音声（と字幕の最低表示時間）が終わるまで待ち、字幕を消す。
+        freeze=True: 動いていない画面なら updater を回さず1枚を繰り返す（レンダリングが大幅に速い）。"""
         end = max(self._audio_end, self._sub_min_end) + pad
         if end > self.time + 1e-6:
-            self.wait(end - self.time)
+            if freeze:
+                self.wait(end - self.time, frozen_frame=True)
+            else:
+                self.wait(end - self.time)
         if not keep_sub:
             self._set_sub(None)
 
