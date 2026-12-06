@@ -25,3 +25,9 @@
 - `model/astro_prob_x2.py`（全問の答えと幾何）
 - `scenes/astro/probs_x2_*.py`（30 シーン）、`scenes/astro/reg_x2.py`（CH_X2）
 - `tests/test_astro_x2.py`、`tools/gen_audit_astro_x2.py`、`tools/gen_docs_astro_x2.py`
+
+## 天体2D前半(x1) 専用ファイル（新規。共有ファイルの挙動変更なし）
+- `lib/astro2d_x1.py`（SeasonOrbit, EarthSection, HemiView, Chart, rise_set_chart, shadow_view, hemi_paths ほか図部品）、`lib/astro2d_flow_x1.py`（AstroScene：say の字幕自動分割・章の扉/まとめ）
+- `model/astro_prob_x1.py`（全問の答えと幾何。model/astro.py は読み取りのみ）
+- `scenes/astro/probs_x1_*.py`（27 シーン）、`scenes/astro/reg_x1.py`（CH_X1）
+- `tests/test_astro_x1.py`、`docs/answers_audit_astro_x1.md`、`docs/COVERAGE_astro_x1.md`、`docs/PROGRESS_astro_x1.md`
