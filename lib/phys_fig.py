@@ -24,7 +24,7 @@ def force_arrow(start, direction, value_N, scale=UNITS_PER_N, color=th.FORCE, wi
     return a
 
 
-def scale_key(scale=UNITS_PER_N, ref_N=10, color=th.MUTED, px=th.SIZE_NOTE):
+def scale_key(scale=UNITS_PER_N, ref_N=10, color=th.MUTED, px=38):
     """縮尺の凡例: ref_N [N] の長さの矢印 ＋「＝ 10 N」"""
     a = force_arrow(ORIGIN, RIGHT, ref_N, scale, color, width=6)
     lab = T(f"＝ {ref_N} N（矢印の縮尺）", px, color)
@@ -121,14 +121,14 @@ class EnergyBars(VGroup):
     values_fn() → (U, K) を毎フレーム読み、棒の高さ = 値 × (h / vmax)。ValueTracker を動かすと棒が動く。"""
 
     def __init__(self, values_fn, vmax, h=3.0, bw=0.95, gap=1.7, labels=("位置", "運動", "合計"), unit_px=th.SIZE_NOTE,
-                 colors=(th.NORMAL_F, th.WARN, th.OK), show_scale=True, names=None):
+                 colors=(th.NORMAL_F, th.WARN, th.OK), show_scale=True, names=None, center=(0.0, 0.0)):
         super().__init__()
         self.values_fn, self.vmax, self.h = values_fn, vmax, h
         k = h / vmax
         n = len(labels)
-        xs = [(i - (n - 1) / 2) * gap for i in range(n)]
+        xs = [center[0] + (i - (n - 1) / 2) * gap for i in range(n)]
         self.xs = xs
-        base_y = 0.0
+        base_y = float(center[1])
         base = Line([xs[0] - 0.85, base_y, 0], [xs[-1] + 0.85, base_y, 0], stroke_width=4, color=th.TEXT)
         self.add(base)
         self.bars = VGroup()

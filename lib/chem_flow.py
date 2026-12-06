@@ -152,7 +152,7 @@ class ChemScene(SciScene, ProblemKit):
     # ---------------- 左カラム ----------------
     def new_col(self, wide=False):
         w = 13.0 if wide else th.LEFT_X1 - th.LEFT_X0
-        return Column(self, top=th.CONTENT_TOP - 0.45, width=w)
+        return Column(self, top=th.CONTENT_TOP - 0.45, width=w, gap=0.14)
 
     def push(self, col, row, anim=None, px=th.SIZE_BODY, color=th.TEXT, indent=0.0):
         m = row if hasattr(row, "get_center") else mk(row, px, color)
@@ -160,15 +160,39 @@ class ChemScene(SciScene, ProblemKit):
             col.place(m, indent)
         except ValueError as e:
             if "はみ出す" not in str(e):
+                if isinstance(row, str):
+                    raise ValueError(f"{e} 行={row!r} tag={getattr(self, '_curtag', '')}") from e
                 raise
-            self.play(col.clear(), run_time=0.4)
+            # 溢れたら、問題文の行は残して、途中式の行だけ消して続きを積む
+            import os
+            with open(os.path.join(os.environ.get("SCI_OUT", "out/scenes"), "..", "overflow_warnings.txt"), "a") as fh:
+                fh.write(f"{type(self).__name__} {getattr(self, '_curtag', '')} t={self.time:.1f}\n")
+            keep = [it for it in getattr(col, "qkeep", []) if it in col.items.submobjects]
+            drop = [it for it in col.items.submobjects if it not in keep]
+            if drop:
+                self.play(*[FadeOut(d) for d in drop], run_time=0.4)
+            col.items = VGroup(*keep)
+            col.y = (min(k.get_bottom()[1] for k in keep) - col.gap) if keep else col.y
+            if not keep:
+                col.y = th.CONTENT_TOP - 0.45
             col.place(m, indent)
         return m, (anim if anim is not None else FadeIn(m, shift=RIGHT * 0.25))
 
     # ---------------- 1問の流れ ----------------
-    def sub(self, tag="", q=(), sq=None, fig=None, thk=6.0, steps=(), ans=None, sa=None, wide=False,
+    SUB_RANGE = (0, 10 ** 6)     # 長い問題を A/B に分けるとき、サブクラスで「何番目〜何番目の sub を扱うか」を指定する
+
+    def sub(self, *a, **k):
+        n = getattr(self, "_subn", 0)
+        self._subn = n + 1
+        lo, hi = self.SUB_RANGE
+        if not (lo <= n < hi):
+            return self._col
+        return self._sub_impl(*a, **k)
+
+    def _sub_impl(self, tag="", q=(), sq=None, fig=None, thk=6.0, steps=(), ans=None, sa=None, wide=False,
             think_prompt=None, think_pos=(-5.4, -1.55), keep=False, ans_color=th.OK, kind=None, page=None):
         """問題提示 → 考える間 → 途中式 → 答え。fig は fn(scene)->Mobject（右カラムに置く図）。"""
+        self._curtag = tag
         olds = [m for m in (self._col.items if self._col else [])] + ([self._fig] if self._fig is not None else []) + (
             [self._ans] if self._ans is not None else []) + list(self._extras)
         self._extras = []
@@ -184,6 +208,7 @@ class ChemScene(SciScene, ProblemKit):
         for r in q:
             m, a = self.push(col, r)
             anims.append(a)
+        col.qkeep = list(col.items.submobjects)
         figm = None
         if fig is not None:
             figm = fig(self)
@@ -259,16 +284,16 @@ class ChemScene(SciScene, ProblemKit):
         t = Title(title_text, th.NG)
         self.play(FadeIn(t), run_time=0.4)
         self.say(say)
-        y = 1.7
+        y = 2.2
         for bad, good in pairs:
             b = VGroup(T("×", 56, th.NG, weight="BOLD"), mk(bad, th.SIZE_BODY, th.NG)).arrange(RIGHT, buff=0.3)
             g = VGroup(T("○", 56, th.OK, weight="BOLD"), mk(good, th.SIZE_BODY, th.OK)).arrange(RIGHT, buff=0.3)
             b.move_to([0, y, 0]).align_to([-6.2, 0, 0], LEFT)
-            g.move_to([0, y - 0.85, 0]).align_to([-6.2, 0, 0], LEFT)
+            g.move_to([0, y - 0.8, 0]).align_to([-6.2, 0, 0], LEFT)
             self.play(FadeIn(b, shift=RIGHT * 0.2), run_time=0.5)
             self.wait(1.2)
             self.play(FadeIn(g, shift=RIGHT * 0.2), run_time=0.5)
-            y -= 1.9
+            y -= 1.6
         self.sync(0.6)
 
     def summary_screen(self, rows, say, title_text="まとめ"):

@@ -7,6 +7,8 @@ from lib import theme as th
 from lib.text import T, M, Tex, Title
 import model.physics as ph
 
+LBL = 40          # 図の中のラベル(px)
+
 SC = 0.32          # 力の矢印の縮尺 [単位/N]
 M_PER = 1.45       # 1 m の長さ [単位]
 
@@ -27,16 +29,16 @@ class P1Work(PhysScene):
         box.move_to([x0 + 0.55, -0.6 + 0.45, 0])
         arrow_y = -0.6 + 0.45
         farrow = force_arrow([x0 - 0.9, arrow_y, 0], RIGHT, F, SC, th.FORCE)
-        flab = T(f"力 {num(ex['F'])} N", th.SIZE_NOTE, th.FORCE).next_to(farrow, UP, buff=0.15)
+        flab = T(f"力 {num(ex['F'])} N", LBL, th.FORCE).next_to(farrow, UP, buff=0.15)
         key = scale_key(SC, ref_N=5).move_to([-3.3, -1.55, 0])
         s_tr = ValueTracker(0.0)
         self.track("s", s_tr, "inc")
         # 動かした距離の物差し
         ruler = Line([x0, -1.05, 0], [x0 + 3 * M_PER, -1.05, 0], stroke_width=4, color=th.HINT)
         ticks = VGroup(*[Line([x0 + i * M_PER, -0.95, 0], [x0 + i * M_PER, -1.15, 0], stroke_width=4, color=th.HINT) for i in range(4)])
-        tick_labs = VGroup(*[T(str(i), th.SIZE_NOTE, th.HINT).move_to([x0 + i * M_PER, -1.45, 0]) for i in range(4)])
+        tick_labs = VGroup(*[T(str(i), LBL, th.HINT).move_to([x0 + i * M_PER, -1.45, 0]) for i in range(4)])
         key.move_to([-3.4, -2.05, 0]).align_to([x0 - 0.3, 0, 0], LEFT)
-        dist_lab = T("動かした距離 [m]", th.SIZE_NOTE, th.HINT).move_to([x0 + 1.5 * M_PER + 0.9, -1.95, 0])
+        dist_lab = T("動かした距離 [m]", LBL, th.HINT).move_to([x0 + 1.5 * M_PER + 0.9, -1.95, 0])
         key.shift(UP * 0.0)
         key.move_to([x0 + 2.0, -2.38 + 0.0, 0])
         dist_lab.move_to([x0 + 1.5 * M_PER + 0.7, -2.0, 0])
@@ -64,7 +66,7 @@ class P1Work(PhysScene):
         for mob in (box, farrow, flab):
             mob.clear_updaters()
         # 面積 = 仕事
-        a_lab = T(f"面積 ＝ {num(ex['F'])} × {num(ex['s'])} ＝ {num(ex['W'])}", th.SIZE_NOTE, th.OK)
+        a_lab = T(f"面積 ＝ {num(ex['F'])} × {num(ex['s'])} ＝ {num(ex['W'])}", LBL, th.OK)
         a_lab.move_to(g.p(1.5, F / 2))
         a_lab.qa_allow = True
         self.n(f"ここでは、{num(ex['F'])}Nの力で、{num(ex['s'])}m動かしました。右のグラフで、縦が力、横が動かした距離です。"
@@ -78,10 +80,10 @@ class P1Work(PhysScene):
         wrap_lines = ["仕事 [J]", "＝ 力の大きさ [N]", "　× 力の向きに動かした距離 [m]"]
         rule = self.rule_box(wrap_lines, color=th.HINT)
         rule.move_to([-3.6, 0.2, 0])
-        tag = T("ルール", th.SIZE_NOTE, th.HINT).next_to(rule, UP, buff=0.2).align_to(rule, LEFT)
+        tag = T("ルール", LBL, th.HINT).next_to(rule, UP, buff=0.2).align_to(rule, LEFT)
         self.n("ルールは1行です。仕事は、力の大きさかける、力の向きに動かした距離。単位は、ジュールで、Jと書きます。",
                FadeIn(rule, shift=UP * 0.2), FadeIn(tag), run_time=1.0)
-        note = T("1 N の力で 1 m 動かす仕事が 1 J", th.SIZE_NOTE, th.MUTED).next_to(rule, DOWN, buff=0.35).align_to(rule, LEFT)
+        note = T("1 N の力で 1 m 動かす仕事が 1 J", LBL, th.MUTED).next_to(rule, DOWN, buff=0.35).align_to(rule, LEFT)
         self.n("1ニュートンの力で、1メートル動かしたときの仕事が、1ジュールです。", FadeIn(note))
 
         # ---- 練習（すぐ解く）
@@ -91,8 +93,8 @@ class P1Work(PhysScene):
         self.ask("確認問題", "", f"{ex2['F']}Nの力を加え、力の向きに{ex2['s']}m動かしたとき、仕事は何Jか。",
                  narr=f"では、確認です。{ex2['F']}ニュートンの力を加えて、力の向きに{ex2['s']}メートル動かしたとき、仕事は何ジュールでしょう。")
         self.think(6, prompt="少し考えてみましょう。")
-        self.line(Tex(r"W = F \times s", th.SIZE_BODY), "仕事は、力かける距離です。")
-        self.line(Tex(rf"= {nu(ex2['F'],'N')} \times {nu(ex2['s'],'m')}", th.SIZE_BODY), f"{ex2['F']}かける{ex2['s']}です。")
-        self.line(Tex(rf"= {nu(W2,'J')}", th.SIZE_BODY, th.OK), f"{num(W2)}ジュールです。")
+        self.line(XT(r"W = F \times s", th.SIZE_BODY), "仕事は、力かける距離です。")
+        self.line(XT(rf"= {nu(ex2['F'],'N')} \times {nu(ex2['s'],'m')}", th.SIZE_BODY), f"{ex2['F']}かける{ex2['s']}です。")
+        self.line(XT(rf"= {nu(W2,'J')}", th.SIZE_BODY, th.OK), f"{num(W2)}ジュールです。")
         self.ans(f"答え　{num(W2)} J", f"答えは、{num(W2)}ジュールです。")
         self.sync(0.5)

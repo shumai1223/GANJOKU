@@ -88,7 +88,14 @@ class Rig:
         self.group.add(o)           # 試験紙の上に描かれるよう、同じグループの後ろに入れる
         return o
 
-    def spread_anim(self, name, frac=1.0, run_time=3.0):
+    def set_spread(self, name, frac):
+        """アニメーションなしで overlay を frac まで広げた状態にする。"""
+        a = self.spread_anim(name, frac, 1.0)
+        a.interpolate_mobject(1.0)
+        a.mobject.qa_allow = True
+        return self
+
+    def spread_anim(self, name, frac=1.0, run_time=3.0, frac0=0.0):
         """overlay を 中央の帯 → 外側 へ frac（0〜1）まで広げる。dt（時間）に比例して一定速度で広がる。"""
         o = self.overlays[name]
         s = o.strip
@@ -97,8 +104,10 @@ class Rig:
         y = s.get_center()[1]
         full = o.full * frac
 
+        full0 = o.full * frac0
+
         def f(m, a):
-            w = max(full * a, 0.001)
+            w = max(full0 + (full - full0) * a, 0.001)
             m.stretch_to_fit_width(w)
             m.move_to([inner_x + (w / 2 if side == "R" else -w / 2), y, 0])
         return UpdateFromAlphaFunc(o, f, rate_func=linear, run_time=run_time)

@@ -222,7 +222,7 @@ class Rig:
     def _make_load(self, label):
         box = Rectangle(width=self.lw * self.scale, height=self.lh * self.scale, stroke_color=th.TEXT, stroke_width=4,
                         fill_color="#2A3552", fill_opacity=1)
-        lab = T(label, th.SIZE_NOTE, th.TEXT)
+        lab = T(label, 38, th.TEXT)
         grp = VGroup(box, lab)
         lab.move_to(box)
         lab.qa_allow = True      # 箱の上の文字
@@ -257,8 +257,8 @@ def force_arrows(rig, W_N, F_N, scale, labels=True):
     w.qa_skip = f.qa_skip = True
     out = [w, f]
     if labels:
-        wl = T(f"重力 {W_N:g} N", th.SIZE_NOTE, th.WEIGHT)
-        fl = T(f"手の力 {F_N:g} N", th.SIZE_NOTE, th.FORCE)
+        wl = T(f"重力 {W_N:g} N", 38, th.WEIGHT)
+        fl = T(f"手の力 {F_N:g} N", 38, th.FORCE)
         wl.add_updater(lambda m: m.move_to(rig.load_pos(rig.s.get_value()) + np.array([-(rig.lw * rig.scale / 2 + 0.2 + m.width / 2), -rig.lh * rig.scale / 2 - 0.25, 0])))
         fl.add_updater(lambda m: m.move_to(rig.hand_pos() + np.array([0.2 + m.width / 2, -0.45, 0])))
         out += [wl, fl]
@@ -276,7 +276,7 @@ def count_marks(rig, color=th.HINT):
         n += 1
         hl.append(Line(rig.P(x, y0), rig.P(x, y1), stroke_width=9, color=color))
         mid = rig.P(x, (y0 + y1) / 2)
-        lab = T(["①", "②", "③", "④", "⑤", "⑥"][n - 1], th.SIZE_NOTE + 6, color)
+        lab = T(["①", "②", "③", "④", "⑤", "⑥"][n - 1], 38 + 6, color)
         lab.move_to(mid + np.array([-0.3, 0, 0]))
         labs.append(lab)
     return hl, labs

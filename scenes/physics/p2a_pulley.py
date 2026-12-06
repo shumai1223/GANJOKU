@@ -19,7 +19,7 @@ class P2Fixed(PhysScene):
                           narration="第2章は、仕事の原理です。")
         title = Title("定滑車")
         self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.5)
-        rig = Rig("fixed", origin=(3.4, 2.8), scale=1.05, load_label=f"{num(d['m'])} kg")
+        rig = Rig("fixed", origin=(3.4, 3.0), scale=1.1, load_label=f"{num(d['m'])} kg")
         self.track("lift", rig.s, "inc")
         arrows = force_arrows(rig, W, W, SC)
         key = scale_key(SC, ref_N=10).move_to([-3.4, -2.2, 0])
@@ -33,7 +33,7 @@ class P2Fixed(PhysScene):
         self.line(T(f"物体 ↑ {num(h)} m　ひも ↓ {num(h)} m", th.SIZE_BODY, th.HINT), f"物体が{num(h)}メートル上がるとき、ひもも、{num(h)}メートル引くことになります。")
         self.line(T(f"必要な力 ＝ {num(d['B']['F'])} N（重力と同じ）", th.SIZE_BODY), f"力は、重力と同じ、{num(d['B']['F'])}ニュートンです。力の大きさは、変わりません。")
         self.n("定滑車は、力の向きを、変えるための道具です。上に持ち上げたいときに、下向きに引けるので、使いやすいんですね。")
-        self.line(Tex(rf"W = {nu(d['B']['F'],'N')} \times {nu(d['B']['dist'],'m')} = {nu(d['B_work'],'J')}", th.SIZE_BODY, th.OK),
+        self.line(XT(rf"W = {nu(d['B']['F'],'N')} \times {nu(d['B']['dist'],'m')} = {nu(d['B_work'],'J')}", th.SIZE_BODY, th.OK),
                   f"手がした仕事は、{num(d['B']['F'])}かける{num(d['B']['dist'])}で、{num(d['B_work'])}ジュールです。直接持ち上げたときの{num(d['A_work'])}ジュールと、同じですね。")
         self.sync(0.5)
 
@@ -45,7 +45,7 @@ class P2Movable(PhysScene):
         C = d["C"]
         title = Title("動滑車")
         self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.5)
-        rig = Rig("movable", origin=(3.4, 2.8), scale=1.05, load_label=f"{num(d['m'])} kg")
+        rig = Rig("movable", origin=(3.4, 3.0), scale=1.1, load_label=f"{num(d['m'])} kg")
         self.track("lift", rig.s, "inc")
         arrows = force_arrows(rig, W, float(C["F"]), SC)
         key = scale_key(SC, ref_N=10).move_to([-3.4, -2.2, 0])
@@ -64,7 +64,7 @@ class P2Movable(PhysScene):
         self.clear_col()
         self.line(T("力 ＝ 1/2 倍", th.SIZE_BODY), "動滑車を使うと、力は、2分の1倍になります。")
         self.line(T("距離 ＝ 2 倍", th.SIZE_BODY), "そのかわり、ひもを引く距離は、2倍になります。")
-        self.line(Tex(rf"W = {nu(C['F'],'N')} \times {nu(C['dist'],'m')} = {nu(d['C_work'],'J')}", th.SIZE_BODY, th.OK),
+        self.line(XT(rf"W = {nu(C['F'],'N')} \times {nu(C['dist'],'m')} = {nu(d['C_work'],'J')}", th.SIZE_BODY, th.OK),
                   f"手がした仕事は、{num(C['F'])}かける{num(C['dist'])}で、{num(d['C_work'])}ジュールです。")
         self.play(FadeOut(VGroup(rig.dyn, rig.load, key, *arrows)), run_time=0.5)
         rule = self.rule_box(["仕事の原理", "道具を使っても、", "仕事の大きさは変わらない"], color=th.HINT)

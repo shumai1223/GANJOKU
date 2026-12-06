@@ -7,6 +7,8 @@ from lib import theme as th
 from lib.text import T, M, Tex, Title
 import model.physics as ph
 
+LBL = 40          # 図の中のラベル(px)
+
 SC = 0.03
 DRAW_S = 0.45
 
@@ -17,7 +19,7 @@ class P2ComboSame(PhysScene):
         W, F, dist, n = 24.0, float(k["F"]), float(k["dist"]), k["strands"]
         title = Title("動滑車を組み合わせる①　ひもが1本")
         self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.5)
-        rig = Rig("same", 3, origin=(0.6, 2.9), scale=0.62, load_label="W")
+        rig = Rig("same", 3, origin=(0.6, 2.9), scale=0.85, load_label="W")
         self.track("lift", rig.s, "inc")
         arrows = force_arrows(rig, W, F, SC, labels=False)
         key = scale_key(SC, ref_N=10).move_to([3.0, -2.35, 0])
@@ -30,12 +32,12 @@ class P2ComboSame(PhysScene):
                      [Create(hl[3]), FadeIn(labs[3])], [Create(hl[4]), FadeIn(labs[4])], [Create(hl[5]), FadeIn(labs[5])]])
         self.line(T(f"支えるひも ＝ 動滑車 3 個 × 2 ＝ {n} 本", th.SIZE_BODY, th.HINT), f"動滑車1個につき、ひもは2本。3個で、{n}本が、物体を支えています。")
         self.play(FadeOut(VGroup(*hl, *labs)), run_time=0.4)
-        self.line(T(f"例：W ＝ 24 N のとき", th.SIZE_NOTE, th.MUTED), "例として、物体の重さを、24ニュートンとします。")
+        self.line(T(f"例：W ＝ 24 N のとき", th.SIZE_BODY, th.MUTED), "例として、物体の重さを、24ニュートンとします。")
         self.n("引く力を、矢印で比べます。", *[FadeIn(a) for a in arrows], FadeIn(key), run_time=1.0)
         self.line(T(f"力 ＝ 24 ÷ {n} ＝ {num(F)} N", th.SIZE_BODY, th.OK), f"力は、24わる{n}で、{num(F)}ニュートン。重さの、6分の1です。")
         self.n("物体を、0.5メートル持ち上げてみます。", rig.s.animate.set_value(DRAW_S), run_time=5.0, rate_func=smooth)
         self.line(T(f"引く距離 ＝ 0.5 × {n} ＝ {num(dist)} m", th.SIZE_BODY, th.OK), f"ひもを引く距離は、0.5かける{n}で、{num(dist)}メートルです。6倍ですね。")
-        self.line(Tex(rf"{nu(24,'N')} \times {nu(0.5,'m')} = {nu(F,'N')} \times {nu(dist,'m')} = {nu(12,'J')}", th.SIZE_BODY, th.HINT), "仕事は、どちらも12ジュールで、変わりません。")
+        self.line(XT(rf"{nu(24,'N')} \times {nu(0.5,'m')} = {nu(F,'N')} \times {nu(dist,'m')} = {nu(12,'J')}", th.SIZE_BODY, th.HINT), "仕事は、どちらも12ジュールで、変わりません。")
         self.clear_col()
         self.play(FadeOut(VGroup(rig.dyn, rig.load, key, *arrows)), run_time=0.4)
         rule = self.rule_box(["ひも1本・動滑車 n 個", "支えるひも ＝ 2n 本", "力 ＝ 重さ ÷ 2n", "距離 ＝ 高さ × 2n"], color=th.HINT)
@@ -51,7 +53,7 @@ class P2ComboSep(PhysScene):
         W, F, dist = 24.0, float(k["F"]), float(k["dist"])
         title = Title("動滑車を組み合わせる②　ひもが別々")
         self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.5)
-        rig = Rig("separate", 3, origin=(0.8, 2.9), scale=0.62, load_label="W")
+        rig = Rig("separate", 3, origin=(0.8, 2.9), scale=0.85, load_label="W")
         self.track("lift", rig.s, "inc")
         arrows = force_arrows(rig, W, F, SC, labels=False)
         key = scale_key(SC, ref_N=10).move_to([3.0, -2.35, 0])
@@ -64,7 +66,7 @@ class P2ComboSep(PhysScene):
         self.n("矢印で確かめます。", *[FadeIn(a) for a in arrows], FadeIn(key), run_time=1.0)
         self.n("物体を、0.5メートル持ち上げてみます。", rig.s.animate.set_value(DRAW_S), run_time=5.0, rate_func=smooth)
         self.line(T(f"引く距離 ＝ 0.5 × 8 ＝ {num(dist)} m", th.SIZE_BODY, th.OK), f"力が8分の1なので、距離は8倍、{num(dist)}メートルです。")
-        self.line(Tex(rf"{nu(24,'N')} \times {nu(0.5,'m')} = {nu(F,'N')} \times {nu(dist,'m')} = {nu(12,'J')}", th.SIZE_BODY, th.HINT), "仕事は、やはり12ジュールで、同じです。")
+        self.line(XT(rf"{nu(24,'N')} \times {nu(0.5,'m')} = {nu(F,'N')} \times {nu(dist,'m')} = {nu(12,'J')}", th.SIZE_BODY, th.HINT), "仕事は、やはり12ジュールで、同じです。")
         self.clear_col()
         self.play(FadeOut(VGroup(rig.dyn, rig.load, key, *arrows)), run_time=0.4)
         rule = self.rule_box(["ひも別々・動滑車 n 個", "力 ＝ 重さ ÷ 2 の n 乗", "距離 ＝ 高さ × 2 の n 乗"], color=th.HINT)
@@ -81,10 +83,10 @@ class P2Q19(PhysScene):
         h = float(d["h"])
         self.say("課題19の、問3です。")
         self.sync(0.2)
-        r1 = Rig("same", 3, origin=(0.8, 2.9), scale=0.62, load_label="物体")
-        r2 = Rig("separate", 3, origin=(0.8, 2.9), scale=0.62, load_label="物体")
-        t1 = T("図1：ひもが1本", th.SIZE_NOTE, th.HINT).move_to([3.0, 3.0, 0])
-        t2 = T("図2：ひもが3本（A〜C）", th.SIZE_NOTE, th.HINT).move_to([3.0, 3.0, 0])
+        r1 = Rig("same", 3, origin=(0.8, 2.9), scale=0.85, load_label="物体")
+        r2 = Rig("separate", 3, origin=(0.8, 2.9), scale=0.85, load_label="物体")
+        t1 = T("図1：ひもが1本", LBL, th.HINT).move_to([3.0, 3.0, 0])
+        t2 = T("図2：ひもが3本（A〜C）", LBL, th.HINT).move_to([3.0, 3.0, 0])
         self.ask("課題19 問3 (1)", "p.147", ["図1の滑車で、物体を0.5m持ち上げる。", "引く力は物体の重さの何分の1か。", "ひもを何m引くか。"],
                  narr="問3です。図1の、動滑車を3個使った滑車で、物体を、0.5メートル持ち上げます。引く力は、物体の重さの、何分の1でしょう。また、ひもを、何メートル引くでしょう。",
                  fig=VGroup(r1.dyn, r1.load, t1), place=False)

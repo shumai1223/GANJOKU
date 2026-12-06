@@ -47,7 +47,7 @@ class Lever:
     """支点 O、作用点 B（左）と力点 A（右）。OA : OB は model の値（m）で、描画では u 単位/m。
     tilt（ValueTracker, ラジアン）> 0 で A が下がり B が上がる。B の上昇 = OB sinθ、A の下降 = OA sinθ（比は OA:OB）"""
 
-    def __init__(self, OA_m, OB_m, u=1.6, origin=(0.0, -0.5), load_label="12 kg"):
+    def __init__(self, OA_m, OB_m, u=1.6, origin=(0.0, -0.5), load_label="12 kg", bw=0.8):
         self.OA, self.OB, self.u = float(OA_m), float(OB_m), u
         self.o = np.array([origin[0], origin[1], 0.0])
         self.tilt = ValueTracker(0.0)
@@ -57,9 +57,8 @@ class Lever:
         self.bar.qa_skip = True
         fp = [self.o + [-0.3, -0.45, 0], self.o + [0.3, -0.45, 0], self.o + [0, -0.02, 0]]
         self.fulcrum = Polygon(*fp, stroke_color=th.LINE, stroke_width=4, fill_color=th.PANEL, fill_opacity=1)
-        bw = 0.8
-        self.load = Rectangle(width=bw, height=0.55, stroke_color=th.TEXT, stroke_width=4, fill_color="#2A3552", fill_opacity=1)
-        self.load_lab = T(load_label, th.SIZE_NOTE, th.TEXT)
+        self.load = Rectangle(width=bw, height=0.62, stroke_color=th.TEXT, stroke_width=4, fill_color="#2A3552", fill_opacity=1)
+        self.load_lab = T(load_label, 40, th.TEXT)
         self.load_lab.qa_allow = True
         self.load_grp = VGroup(self.load, self.load_lab)
 
@@ -128,7 +127,7 @@ def block_with_scale(w=1.5, h=1.2, label="木片 500 g"):
     """床の上の箱。左端が x=0、底が y=0"""
     box = Rectangle(width=w, height=h, stroke_color=th.TEXT, stroke_width=4, fill_color="#3A4560", fill_opacity=1)
     box.move_to([w / 2, h / 2, 0])
-    lab = T(label, th.SIZE_NOTE, th.TEXT)
+    lab = T(label, 40, th.TEXT)
     lab.qa_allow = True
     lab.move_to(box)
     return VGroup(box, lab)
@@ -166,7 +165,7 @@ def push_fig(F_N, scale, dist_m=None, m_per=1.0, box_w=1.2, box_h=1.0, labelF="�
     g.add(box)
     a = force_arrow([-L, box_h / 2, 0], RIGHT, F_N, scale, th.FORCE)
     g.add(a)
-    lab = T(f"{labelF} {F_N:g} N" if F_unit_label else labelF, th.SIZE_NOTE, th.FORCE)
+    lab = T(f"{labelF} {F_N:g} N" if F_unit_label else labelF, 40, th.FORCE)
     lab.next_to(a, UP, buff=0.15).align_to(a, LEFT)
     g.add(lab)
     if dist_m:
@@ -178,7 +177,7 @@ def push_fig(F_N, scale, dist_m=None, m_per=1.0, box_w=1.2, box_h=1.0, labelF="�
         dim = Line([box_w, box_h + 0.35, 0], [box_w + dx, box_h + 0.35, 0], stroke_width=4, color=th.HINT)
         t1 = Line([box_w, box_h + 0.25, 0], [box_w, box_h + 0.45, 0], stroke_width=4, color=th.HINT)
         t2 = Line([box_w + dx, box_h + 0.25, 0], [box_w + dx, box_h + 0.45, 0], stroke_width=4, color=th.HINT)
-        dl = T(f"動いた距離 {dist_m:g} m", th.SIZE_NOTE, th.HINT).next_to(dim, UP, buff=0.12)
+        dl = T(f"動いた距離 {dist_m:g} m", 40, th.HINT).next_to(dim, UP, buff=0.12)
         g.add(dim, t1, t2, dl)
     g.box, g.arrow = box, a
     return g
@@ -200,12 +199,12 @@ def lift_fig(Wt_N, h_m, scale, m_per=0.9, box_w=1.0, box_h=0.8):
     up = force_arrow([-0.2, H + box_h, 0], UP, Wt_N, scale, th.FORCE)
     dn = force_arrow([0.2, H, 0], DOWN, Wt_N, scale, th.WEIGHT)
     g.add(up, dn)
-    g.add(T(f"手の力 {Wt_N:g} N", th.SIZE_NOTE, th.FORCE).next_to(up, LEFT, buff=0.15))
-    g.add(T(f"重力 {Wt_N:g} N", th.SIZE_NOTE, th.WEIGHT).next_to(dn, RIGHT, buff=0.15))
+    g.add(T(f"手の力 {Wt_N:g} N", 40, th.FORCE).next_to(up, LEFT, buff=0.15))
+    g.add(T(f"重力 {Wt_N:g} N", 40, th.WEIGHT).next_to(dn, RIGHT, buff=0.15))
     dim = Line([3.0, 0, 0], [3.0, H, 0], stroke_width=4, color=th.HINT)
     for y in (0, H):
         g.add(Line([2.9, y, 0], [3.1, y, 0], stroke_width=4, color=th.HINT))
-    g.add(dim, T(f"{h_m:g} m", th.SIZE_NOTE, th.HINT).next_to(dim, RIGHT, buff=0.12))
+    g.add(dim, T(f"{h_m:g} m", 40, th.HINT).next_to(dim, RIGHT, buff=0.12))
     g.box = box
     return g
 
@@ -234,7 +233,7 @@ def friction_fig(F_pull, F_fric, scale, label_box="木片 500 g", moved_m=None, 
     g.add(floor(-F_fric * scale - 0.5, bw + sp_len + F_pull * scale + 0.4, y=0.0))
     box = Rectangle(width=bw, height=bh, stroke_color=th.TEXT, stroke_width=4, fill_color="#3A4560", fill_opacity=1).move_to([bw / 2, bh / 2, 0])
     g.add(box)
-    bl = T(label_box, th.SIZE_NOTE, th.TEXT)
+    bl = T(label_box, 40, th.TEXT)
     bl.qa_allow = True
     bl.move_to(box)
     if bl.width > bw - 0.1:
@@ -244,15 +243,15 @@ def friction_fig(F_pull, F_fric, scale, label_box="木片 500 g", moved_m=None, 
     g.add(spring_zigzag(bw, bw + sp_len, bh / 2))
     ap = force_arrow([bw + sp_len, bh / 2, 0], RIGHT, F_pull, scale, th.FORCE)
     g.add(ap)
-    pl = T(f"{pull_label} {F_pull:g} N", th.SIZE_NOTE, th.FORCE).next_to(ap, UP, buff=0.4).align_to(ap, LEFT)
+    pl = T(f"{pull_label} {F_pull:g} N", 40, th.FORCE).next_to(ap, UP, buff=0.4).align_to(ap, LEFT)
     g.add(pl)
     af = force_arrow([0, bh / 2, 0], LEFT, F_fric, scale, fric_color)
     g.add(af)
-    fl = T(f"{fric_label} {F_fric:g} N", th.SIZE_NOTE, fric_color).next_to(af, UP, buff=0.4).align_to(af, RIGHT)
+    fl = T(f"{fric_label} {F_fric:g} N", 40, fric_color).next_to(af, UP, buff=0.4).align_to(af, RIGHT)
     fl.shift(RIGHT * 0.0)
     g.add(fl)
     if spring_label and not moved_m:
-        g.add(T("ばねばかり", th.SIZE_NOTE, th.MUTED).next_to(box, DOWN, buff=0.45).shift(RIGHT * (bw / 2 + sp_len / 2)))
+        g.add(T("ばねばかり", 40, th.MUTED).next_to(box, DOWN, buff=0.45).shift(RIGHT * (bw / 2 + sp_len / 2)))
     if moved_m:
         dx = moved_m * m_per
         from manim import DashedVMobject
@@ -261,6 +260,6 @@ def friction_fig(F_pull, F_fric, scale, label_box="木片 500 g", moved_m=None, 
         dim = Line([0, -0.35, 0], [dx, -0.35, 0], stroke_width=4, color=th.HINT)
         g.add(dim, Line([0, -0.25, 0], [0, -0.45, 0], stroke_width=4, color=th.HINT),
               Line([dx, -0.25, 0], [dx, -0.45, 0], stroke_width=4, color=th.HINT))
-        g.add(T(f"動いた距離 {moved_m * 100:g} cm ＝ {moved_m:g} m", th.SIZE_NOTE, th.HINT).next_to(dim, DOWN, buff=0.1))
+        g.add(T(f"動いた距離 {moved_m * 100:g} cm ＝ {moved_m:g} m", 40, th.HINT).next_to(dim, DOWN, buff=0.1))
     g.box = box
     return g

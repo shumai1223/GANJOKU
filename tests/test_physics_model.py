@@ -138,3 +138,16 @@ def test_photos():
 def test_weight_rule():
     assert P.weight(Fr(1, 10)) == 1 and P.weight(3) == 30 and P.weight(20) == 200
     assert abs(P.arrow_len(30, 0.05) - 1.5) < 1e-12
+
+
+def test_heavy_pulley_example_is_larger():
+    from model import physics as ph
+    h = ph.r143_2_heavy_pulley(6)
+    assert h["F"] == 18 and h["dist"] == 4 and h["W"] == 72 and h["W"] > h["W0"] == 60
+
+
+def test_combo_and_power_values():
+    from model import physics as ph
+    assert ph.combo_same_rope(24, "0.5", 3) == dict(F=4, dist=3, strands=6)
+    assert ph.combo_separate(24, "0.5", 3)["F"] == 3 and ph.combo_separate(24, "0.5", 3)["dist"] == 4
+    assert ph.r145_5()["t_C"] == 15 and ph.r145_6()["t_A"] == 12

@@ -12,8 +12,8 @@ class C3Pipette(ChemScene):
 
     def construct(self):
         self.title("こまごめピペットの使い方")
-        b = Beaker(2.8, 2.0, 0.6, color=BLU, opacity=0.5).move_to([3.6, -1.2, 0])
-        pip = pipette(2.4).move_to([3.6, 1.5, 0])
+        b = Beaker(4.0, 3.0, 0.6, color=BLU, opacity=0.5).move_to([3.6, -0.9, 0])
+        pip = pipette(2.6).move_to([3.6, 1.65, 0])
         liq = Rectangle(width=0.1, height=0.01, stroke_width=0, fill_color=BLU, fill_opacity=0.9).move_to(pip[0].get_bottom() + UP * 0.01)
         liq.qa_allow = True
         bulb = pip[2]
@@ -24,10 +24,10 @@ class C3Pipette(ChemScene):
         self.play(FadeIn(b), FadeIn(pip), FadeIn(liq), run_time=0.8)
         tip_y = lambda: pip[0].get_bottom()[1]
         self.say("まず、ゴム球を押して、ピペットの先を液体に入れます。")
-        self.play(FadeIn(col[0]), FadeIn(col[1]), bulb.animate.stretch_to_fit_height(0.5), pip.animate.shift(DOWN * 2.1), run_time=1.6)
+        self.play(FadeIn(col[0]), FadeIn(col[1]), bulb.animate.stretch_to_fit_height(0.5), pip.animate.shift(DOWN * 1.6), run_time=1.6)
         self.sync()
         self.say("次に、親指をゆるめると、液体が吸い上げられます。")
-        fill_h = 1.0
+        fill_h = 1.2
         base = pip[0].get_bottom()[1]
 
         def up(m, a):
@@ -36,15 +36,15 @@ class C3Pipette(ChemScene):
         self.play(FadeIn(col[2]), bulb.animate.stretch_to_fit_height(0.8), UpdateFromAlphaFunc(liq, up, run_time=1.6, rate_func=linear), run_time=1.6)
         self.sync()
         self.say("ビーカーの上へ出して、ゴム球を押すと、液体が出ます。")
-        self.play(FadeIn(col[3]), pip.animate.shift(UP * 2.1), liq.animate.shift(UP * 2.1), run_time=1.0)
-        d = droplet(BLU, 0.1).move_to([3.6, base + 2.1 - 0.15, 0])
+        self.play(FadeIn(col[3]), pip.animate.shift(UP * 1.6), liq.animate.shift(UP * 1.6), run_time=1.0)
+        d = droplet(BLU, 0.1).move_to([3.6, base + 1.6 - 0.15, 0])
         self.add(d)
         self.play(bulb.animate.stretch_to_fit_height(0.5), d.animate.shift(DOWN * 1.0), FadeOut(liq), run_time=1.2)
         self.remove(d)
         self.sync()
         self.wipe()
         self.title("やってはいけないこと")
-        pip2 = pipette(2.4).move_to([-2.4, 0.2, 0])
+        pip2 = pipette(3.2).move_to([-2.4, 0.2, 0])
         lq = Rectangle(width=0.1, height=0.9, stroke_width=0, fill_color=BLU, fill_opacity=0.9).move_to(pip2[0].get_center() + DOWN * 0.5)
         self.say("液体が入っているときは、先を上に向けてはいけません。")
         self.play(FadeIn(pip2), FadeIn(lq), run_time=0.8)

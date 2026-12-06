@@ -18,6 +18,14 @@ from .base import SciScene
 from .problem import ProblemKit, Column
 from .text import T, M, Tex
 
+def XT(tex, px=th.SIZE_BODY, color=th.TEXT, **kw):
+    """物理用の式。lib.text.Tex より 28% 大きく描き、周りの T() の本文と見た目の大きさをそろえる"""
+    from manim import MathTex
+    m = MathTex(tex, font_size=th.fs(px) * 1.35 * 1.28, color=color, **kw)
+    m.qa_px = px
+    return m
+
+
 # ------------------------------------------------------------------ 数値の表示
 def num(x, nd=3) -> str:
     """Fraction/int/float/sympy を表示用の文字列にする（有限小数は小数、そうでなければ a/b、√ は √）"""
@@ -218,6 +226,28 @@ class PhysScene(SciScene, ProblemKit):
             self.play(*anims, run_time=1.0)
         return grp
 
+    def solve(self, kind, page, stmt, narr, steps, answer, ans_say, think=(7, "考えてみましょう。"), fig=None, place=False, px=th.SIZE_BODY, fig_anim=None):
+        """問題1問分: 問題提示 → 考える間 → 手順（(文字列, 語り[, 種類])）→ 答えの箱。種類: ''通常 / 'ok'緑 / 'hint'水色 / 'tex' 式 / 'texok' 緑の式 / 'clear' 左カラムを消す"""
+        self.ask(kind, page, stmt, narr=narr, fig=fig, place=place, px=px, fig_anim=fig_anim)
+        if think:
+            self.think(think[0], prompt=think[1])
+        for st in steps:
+            txt, say = st[0], st[1]
+            sty = st[2] if len(st) > 2 else ""
+            if sty == "clear":
+                self.clear_col()
+                continue
+            if sty in ("tex", "texok"):
+                m = XT(txt, th.SIZE_BODY, th.OK if sty == "texok" else th.TEXT)
+            else:
+                m = T(txt, th.SIZE_BODY, {"ok": th.OK, "hint": th.HINT, "warn": th.WARN}.get(sty, th.TEXT))
+            if self.col.y - m.height < self.col.bottom + 0.05:
+                self.clear_col()
+            self.line(m, say)
+        if self.col.y - 0.9 < self.col.bottom + 0.05:
+            self.clear_col()
+        self.ans(answer, ans_say)
+
     def place_fig(self, fig, w=None, h=None, center=None):
         """図を右カラムの枠に収める（はみ出すなら縮小。拡大はしない）"""
         w, h = w or self.FIG_W, h or self.FIG_H
@@ -243,7 +273,7 @@ class PhysScene(SciScene, ProblemKit):
 
     def ans(self, s, say=None, color=th.OK, tex=False, reading=None):
         """答えの箱（緑）。左カラムに積む"""
-        t = Tex(s, th.SIZE_BODY, color) if tex else T(s, th.SIZE_BODY, color, weight="BOLD")
+        t = XT(s, th.SIZE_BODY, color) if tex else T(s, th.SIZE_BODY, color, weight="BOLD")
         box = RoundedRectangle(corner_radius=0.15, width=t.width + 0.6, height=t.height + 0.35,
                                stroke_color=color, stroke_width=4, fill_color=th.BG, fill_opacity=0.9)
         t.move_to(box)
@@ -331,4 +361,4 @@ class MistakeMixin:
         rl = VGroup(T("○", th.SIZE_TITLE, th.OK, weight="BOLD"), *[T(s, th.SIZE_BODY, th.OK) for s in right]).arrange(DOWN, aligned_edge=LEFT, buff=0.12)
         self.line(rl, say_r)
         if why:
-            self.line(T(why[0], th.SIZE_NOTE, th.MUTED), why[1])
+            self.line(T(why[0], th.SIZE_BODY, th.MUTED), why[1])

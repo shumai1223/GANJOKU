@@ -8,16 +8,18 @@ from lib import theme as th
 from lib.text import T, M, Tex, Title
 import model.physics as ph
 
+LBL = 40          # 図の中のラベル(px)
+
 SC = 0.03
 DRAW = 0.4
 STATEMENT = ["図のA〜Cのように、ひもをつけた3kgの", "物体を2mの高さまで一定の速さで持ち", "上げた。滑車とひもの質量や摩擦は考え", "ないものとし、100gの物体にはたらく", "重力の大きさを1Nとする。"]
 
 
 def two_rigs(d):
-    rb = Rig("fixed", origin=(1.5, 2.55), scale=0.78, load_label="3 kg")
-    rc = Rig("movable", origin=(5.0, 2.55), scale=0.78, load_label="3 kg")
-    lb = T("B", th.SIZE_BODY, th.HINT, weight="BOLD").move_to([1.5, 3.25, 0])
-    lc = T("C", th.SIZE_BODY, th.HINT, weight="BOLD").move_to([5.0, 3.25, 0])
+    rb = Rig("fixed", origin=(1.8, 3.0), scale=1.0, load_label="3 kg")
+    rc = Rig("movable", origin=(5.3, 3.0), scale=1.0, load_label="3 kg")
+    lb = T("B", th.SIZE_BODY, th.HINT, weight="BOLD").move_to([1.8, 3.45, 0])
+    lc = T("C", th.SIZE_BODY, th.HINT, weight="BOLD").move_to([5.3, 3.45, 0])
     return rb, rc, VGroup(rb.dyn, rb.load, rc.dyn, rc.load, lb, lc)
 
 
@@ -28,13 +30,13 @@ class P2Q2a(PhysScene):
         self.say("練習問題2は、滑車を使ったときの仕事です。")
         self.sync(0.2)
         fa = lift_fig(W, float(d["h"]), SC)
-        fa_lab = T("A（直接持ち上げる）", th.SIZE_NOTE, th.HINT).next_to(fa, UP, buff=0.2)
+        fa_lab = T("A（直接持ち上げる）", LBL, th.HINT).next_to(fa, UP, buff=0.2)
         self.ask("練習問題2 (1)", "p.143", STATEMENT[:-1] + ["重力の大きさを1Nとする。", "Aで、人が物体にした仕事は何Jか。"],
                  narr="図のAからCのように、ひもをつけた3キログラムの物体を、2メートルの高さまで、一定の速さで持ち上げます。滑車とひもの質量や摩擦は、考えません。まず、Aで、人が物体にした仕事は、何ジュールでしょう。",
                  fig=VGroup(fa, fa_lab).arrange(DOWN, buff=0.15))
         self.think(7, prompt="力は何ニュートンか、考えてみましょう。")
         self.line(T(f"力 ＝ 重力 ＝ 10 × {num(d['m'])} ＝ {num(W)} N", th.SIZE_BODY), f"一定の速さで持ち上げるので、手の力は重力と同じ、{num(W)}ニュートンです。")
-        self.line(Tex(rf"W = {nu(W,'N')} \times {nu(d['h'],'m')} = {nu(d['A_work'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(W)}かける{num(d['h'])}で、{num(d['A_work'])}ジュールです。")
+        self.line(XT(rf"W = {nu(W,'N')} \times {nu(d['h'],'m')} = {nu(d['A_work'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(W)}かける{num(d['h'])}で、{num(d['A_work'])}ジュールです。")
         self.ans(f"答え　{num(d['A_work'])} J", f"答えは、{num(d['A_work'])}ジュールです。")
         # (2)
         rb, rc, g = two_rigs(d)
@@ -80,8 +82,8 @@ class P2Q2b(PhysScene):
         self.ask("練習問題2 (5)", "p.143", ["B、Cで、人がした仕事は", "それぞれ何Jか。"],
                  narr="5番です。BとCで、人がした仕事は、それぞれ何ジュールでしょう。")
         self.think(6, prompt="力かける距離です。")
-        self.line(Tex(rf"B:\ {nu(d['B']['F'],'N')} \times {nu(d['B']['dist'],'m')} = {nu(d['B_work'],'J')}", th.SIZE_BODY), f"Bは、{num(d['B']['F'])}かける{num(d['B']['dist'])}で、{num(d['B_work'])}ジュールです。")
-        self.line(Tex(rf"C:\ {nu(d['C']['F'],'N')} \times {nu(d['C']['dist'],'m')} = {nu(d['C_work'],'J')}", th.SIZE_BODY), f"Cは、{num(d['C']['F'])}かける{num(d['C']['dist'])}で、{num(d['C_work'])}ジュールです。")
+        self.line(XT(rf"B:\ {nu(d['B']['F'],'N')} \times {nu(d['B']['dist'],'m')} = {nu(d['B_work'],'J')}", th.SIZE_BODY), f"Bは、{num(d['B']['F'])}かける{num(d['B']['dist'])}で、{num(d['B_work'])}ジュールです。")
+        self.line(XT(rf"C:\ {nu(d['C']['F'],'N')} \times {nu(d['C']['dist'],'m')} = {nu(d['C_work'],'J')}", th.SIZE_BODY), f"Cは、{num(d['C']['F'])}かける{num(d['C']['dist'])}で、{num(d['C_work'])}ジュールです。")
         self.line(T(f"Aの {num(d['A_work'])} J と同じ！", th.SIZE_BODY, th.HINT), "どれも、直接持ち上げたときの、60ジュールと同じですね。")
         self.ans(f"答え　B {num(d['B_work'])} J　C {num(d['C_work'])} J", f"答えは、Bが{num(d['B_work'])}ジュール、Cも{num(d['C_work'])}ジュールです。")
         # (6)
@@ -92,7 +94,7 @@ class P2Q2b(PhysScene):
         self.ans("答え　① 摩擦　② 変わらない", "答えは、1が摩擦、2が、変わらない、です。")
         # (7)
         h7 = ph.r143_2_heavy_pulley()
-        rc = Rig("movable", origin=(3.4, 2.6), scale=0.9, load_label="3 kg")
+        rc = Rig("movable", origin=(3.4, 3.0), scale=1.25, load_label="3 kg")
         self.ask("練習問題2 (7)", "p.143", ["Cで、動滑車の質量が無視できない", "場合、物体を2mの高さまで持ち上げ", "るのに人がする仕事は、(5)のときと", "比べてどうなるか。"],
                  narr="最後の問題です。Cで、動滑車の質量が無視できない場合、物体を2メートルの高さまで持ち上げるのに、人がする仕事は、5番のときと比べて、どうなるでしょう。",
                  fig=VGroup(rc.dyn, rc.load), place=False)
@@ -100,5 +102,5 @@ class P2Q2b(PhysScene):
         self.line(T("動滑車ごと持ち上げる", th.SIZE_BODY), "動滑車の重さがあると、物体と、動滑車の両方を、持ち上げることになります。")
         self.line(T("必要な力が大きくなる", th.SIZE_BODY), "必要な力が大きくなるので、同じ4メートル引くと、仕事も大きくなります。")
         self.ans("答え　大きくなる", "答えは、大きくなる、です。")
-        self.line(T(f"例：動滑車 {num(h7['pulley'])}N → ({num(d['Wt'])}+{num(h7['pulley'])})÷2×{num(h7['dist'])} ＝ {num(h7['W'])} J", th.SIZE_NOTE, th.MUTED), f"たとえば、動滑車の重さが{num(h7['pulley'])}ニュートンなら、手の力は{num(h7['F'])}ニュートン。仕事は{num(h7['W'])}ジュールで、{num(h7['W0'])}ジュールより大きくなります。")
+        self.line(T(f"例：動滑車 {num(h7['pulley'])}N → ({num(d['Wt'])}+{num(h7['pulley'])})÷2×{num(h7['dist'])} ＝ {num(h7['W'])} J", th.SIZE_BODY, th.MUTED), f"たとえば、動滑車の重さが{num(h7['pulley'])}ニュートンなら、手の力は{num(h7['F'])}ニュートン。仕事は{num(h7['W'])}ジュールで、{num(h7['W0'])}ジュールより大きくなります。")
         self.sync(0.4)

@@ -11,7 +11,7 @@ import model.physics as ph
 def lever_parts(lv, lab_A="A", lab_O="O", lab_B="B"):
     fixed_labs = VGroup(T(lab_B, th.SIZE_BODY, th.HINT, weight="BOLD"), T(lab_O, th.SIZE_BODY, th.HINT, weight="BOLD"),
                         T(lab_A, th.SIZE_BODY, th.HINT, weight="BOLD"))
-    fixed_labs[0].move_to(lv.o + np.array([-lv.OB * lv.u - 0.75, 0.0, 0]))
+    fixed_labs[0].move_to(lv.o + np.array([-lv.OB * lv.u - 0.5, -0.5, 0]))
     fixed_labs[1].move_to(lv.o + np.array([0, -0.75, 0]))
     fixed_labs[2].move_to(lv.o + np.array([lv.OA * lv.u, 0.4, 0]))
     return fixed_labs
@@ -29,7 +29,7 @@ class P2Lever(PhysScene):
         fr_, di_ = t["lever"]
         title = Title("てこ")
         self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.5)
-        lv = Lever(0.8, 0.2, u=4.0, origin=(3.4, 0.7), load_label="物体")
+        lv = Lever(0.8, 0.2, u=5.2, origin=(2.2, 0.7), load_label="物体", bw=1.2)
         self.track("tilt", lv.tilt, "inc")
         W, F, SC = 40, 10, 0.05
         grp = VGroup(lv.fulcrum, lv.bar, lv.load_grp)
@@ -40,7 +40,7 @@ class P2Lever(PhysScene):
         self.n("つぎは、てこです。棒を支えている点を支点、力を加える点を力点、物体に力がはたらく点を作用点といいます。",
                FadeIn(grp), FadeIn(labs), run_time=1.2)
         self.line(T("O：支点　A：力点　B：作用点", th.SIZE_BODY, th.HINT), "図では、Oが支点、Aが力点、Bが作用点です。")
-        self.line(T("支点〜作用点 20 cm　支点〜力点 80 cm", th.SIZE_NOTE, th.MUTED), "支点から作用点までは20センチ、支点から力点までは80センチとします。力点のほうが、4倍遠いですね。")
+        self.line(T("支点〜作用点 20 cm　支点〜力点 80 cm", th.SIZE_BODY, th.MUTED), "支点から作用点までは20センチ、支点から力点までは80センチとします。力点のほうが、4倍遠いですね。")
         self.line(T(f"例：物体の重さ {W} N", th.SIZE_BODY), f"物体の重さを、例として、{W}ニュートンとします。")
         self.n("支点から遠い、力点で押すと、小さな力で、持ち上げられます。矢印の長さで比べてみましょう。",
                FadeIn(aw), FadeIn(af), FadeIn(key), run_time=1.0)
@@ -51,7 +51,7 @@ class P2Lever(PhysScene):
                lv.tilt.animate.set_value(th_), run_time=4.5, rate_func=smooth)
         self.line(T("作用点 ↑ 0.1 m　力点 ↓ 0.4 m", th.SIZE_BODY, th.HINT), "作用点が0.1メートル上がるとき、力点は、0.4メートル、下がります。4倍動きます。")
         W1, W2 = ph.work(W, 0.1), ph.work(F, 0.4)
-        self.line(Tex(rf"{nu(W,'N')} \times {nu(0.1,'m')} = {nu(F,'N')} \times {nu(0.4,'m')} = {nu(W1,'J')}", th.SIZE_BODY, th.OK),
+        self.line(XT(rf"{nu(W,'N')} \times {nu(0.1,'m')} = {nu(F,'N')} \times {nu(0.4,'m')} = {nu(W1,'J')}", th.SIZE_BODY, th.OK),
                   f"仕事は、物体に{num(W1)}ジュール。手がした仕事も、{F}かける0.4で、{num(W2)}ジュールです。同じですね。")
         self.clear_col()
         self.play(FadeOut(grp), run_time=0.4)
@@ -73,7 +73,7 @@ STMT3 = ["棒の点Oを支点として、図のように", "12kgの物体を0.2m
 
 
 def q3_fig(W, F, SC, show_arrows=True):
-    lv = Lever(2.0, 0.5, u=1.5, origin=(3.6, 0.8), load_label="12 kg")
+    lv = Lever(2.0, 0.5, u=2.4, origin=(2.0, 0.8), load_label="12 kg", bw=1.4)
     grp = VGroup(lv.fulcrum, lv.bar, lv.load_grp, lever_parts(lv))
     parts = [grp]
     if show_arrows:
@@ -85,7 +85,7 @@ def q3_fig(W, F, SC, show_arrows=True):
 class P2Q3a(PhysScene):
     def construct(self):
         d = ph.r144_3()
-        W, F, SC = float(d["Wt"]), float(d["F"]), 0.02
+        W, F, SC = float(d["Wt"]), float(d["F"]), 0.022
         lv, g = q3_fig(W, F, SC, show_arrows=False)
         self.track("tilt", lv.tilt, "inc")
         self.say("練習問題3は、てこを使って、物体を持ち上げる問題です。")
@@ -122,8 +122,8 @@ class P2Q3a(PhysScene):
         self.ask("練習問題3 (4)", "p.144", ["(2)(3)から、点Aに加えた力が", "した仕事は何Jか。"],
                  narr="4番です。2番と3番の結果から、点Aに加えた力がした仕事は、何ジュールでしょう。")
         self.think(5, prompt="力かける距離です。")
-        self.line(Tex(rf"W = {nu(d['F'],'N')} \times {nu(d['d'],'m')}", th.SIZE_BODY), f"仕事は、{num(d['F'])}かける{num(d['d'])}です。")
-        self.line(Tex(rf"= {nu(d['W_A'],'J')}", th.SIZE_BODY, th.OK), f"{num(d['W_A'])}ジュールです。")
+        self.line(XT(rf"W = {nu(d['F'],'N')} \times {nu(d['d'],'m')}", th.SIZE_BODY), f"仕事は、{num(d['F'])}かける{num(d['d'])}です。")
+        self.line(XT(rf"= {nu(d['W_A'],'J')}", th.SIZE_BODY, th.OK), f"{num(d['W_A'])}ジュールです。")
         self.ans(f"答え　{num(d['W_A'])} J", f"答えは、{num(d['W_A'])}ジュールです。")
         self.sync(0.4)
 
@@ -138,11 +138,11 @@ class P2Q3b(PhysScene):
         self.ask("練習問題3 (5)", "p.144", ["てこを使わずに、12kgの物体を", "0.2m持ち上げる仕事は何Jか。"],
                  narr="5番です。てこを使わずに、12キログラムの物体を、直接、0.2メートル持ち上げるとき、仕事は何ジュールでしょう。")
         self.think(6, prompt="重さと高さです。")
-        self.line(Tex(rf"W = {nu(d['Wt'],'N')} \times {nu(d['up'],'m')} = {nu(d['W_B'],'J')}", th.SIZE_BODY, th.OK), f"重さ{num(d['Wt'])}ニュートンを、{num(d['up'])}メートル持ち上げるので、{num(d['Wt'])}かける{num(d['up'])}で、{num(d['W_B'])}ジュールです。")
+        self.line(XT(rf"W = {nu(d['Wt'],'N')} \times {nu(d['up'],'m')} = {nu(d['W_B'],'J')}", th.SIZE_BODY, th.OK), f"重さ{num(d['Wt'])}ニュートンを、{num(d['up'])}メートル持ち上げるので、{num(d['Wt'])}かける{num(d['up'])}で、{num(d['W_B'])}ジュールです。")
         self.line(T("(4) と同じ ＝ 仕事の原理", th.SIZE_BODY, th.HINT), "4番の答えと、同じですね。仕事の原理が、成り立っています。")
         self.ans(f"答え　{num(d['W_B'])} J", f"答えは、{num(d['W_B'])}ジュールです。")
         # (6) 支点をずらす
-        lv, g = q3_fig(W, float(d["F"]), 0.02, show_arrows=False)
+        lv, g = q3_fig(W, float(d["F"]), 0.022, show_arrows=False)
         self.ask("練習問題3 (6)", "p.144", ["点Aに加える力をもっと小さくするには、", "支点Oの位置をどうすればよいか。"],
                  narr="6番です。点Aに加える力を、もっと小さくするには、支点Oの位置を、どうすればよいでしょう。",
                  fig=g, place=False)

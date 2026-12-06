@@ -7,6 +7,8 @@ from lib import theme as th
 from lib.text import T, M, Tex
 import model.physics as ph
 
+LBL = 40          # 図の中のラベル(px)
+
 
 class P1BasicQ1(PhysScene):
     def construct(self):
@@ -34,9 +36,9 @@ class P1BasicQ1(PhysScene):
         self.ask("基本演習 ①(3)", "p.142", f"物体に{num(d['F'])}Nの力を加え、力の向きに{num(d['s'])}m動かしたとき、仕事は何Jか。",
                  narr=f"3番です。物体に{num(d['F'])}ニュートンの力を加え、力の向きに{num(d['s'])}メートル動かしたとき、仕事は何ジュールでしょう。", fig=f3)
         self.think(6, prompt="式を立てて、計算してみましょう。")
-        self.line(Tex(r"W = F \times s", th.SIZE_BODY), "仕事は、力かける距離です。")
-        self.line(Tex(rf"= {nu(d['F'],'N')} \times {nu(d['s'],'m')}", th.SIZE_BODY), f"{num(d['F'])}かける{num(d['s'])}ですね。")
-        self.line(Tex(rf"= {nu(d['W'],'J')}", th.SIZE_BODY, th.OK), f"{num(d['W'])}ジュールです。")
+        self.line(XT(r"W = F \times s", th.SIZE_BODY), "仕事は、力かける距離です。")
+        self.line(XT(rf"= {nu(d['F'],'N')} \times {nu(d['s'],'m')}", th.SIZE_BODY), f"{num(d['F'])}かける{num(d['s'])}ですね。")
+        self.line(XT(rf"= {nu(d['W'],'J')}", th.SIZE_BODY, th.OK), f"{num(d['W'])}ジュールです。")
         self.ans(f"答え　{num(d['W'])} J", f"答えは、{num(d['W'])}ジュールです。")
         self.sync(0.5)
 
@@ -45,13 +47,13 @@ class P1BasicQ2(PhysScene):
     def construct(self):
         # ---------------- (4)
         f4 = push_fig(5, 0.5, dist_m=None, labelF="力", box_w=1.2, box_h=1.0)
-        wall_note = T("動かない（動いた距離 0 m）", th.SIZE_NOTE, th.HINT)
+        wall_note = T("動かない（動いた距離 0 m）", LBL, th.HINT)
         wall_note.next_to(f4, DOWN, buff=0.4)
         self.ask("基本演習 ①(4)", "p.142", "図のように、力を加えても物体が動かないとき、仕事をしたことになるか、ならないか。",
                  narr="4番です。図のように、力を加えても物体が動かないとき、仕事をしたことになるでしょうか、ならないでしょうか。",
                  fig=VGroup(f4, wall_note).arrange(DOWN, buff=0.4))
         self.think(5, prompt="考えてみましょう。")
-        self.line(Tex(r"W = F \times 0\,\mathrm{m} = 0\,\mathrm{J}", th.SIZE_BODY, th.OK), "動かなければ、動いた距離は0です。力かける0で、仕事は0ジュールです。")
+        self.line(XT(r"W = F \times 0\,\mathrm{m} = 0\,\mathrm{J}", th.SIZE_BODY, th.OK), "動かなければ、動いた距離は0です。力かける0で、仕事は0ジュールです。")
         self.ans("答え　仕事をしたことにならない", "答えは、ならない、です。力を加えても、動かなければ、仕事は0です。")
         # ---------------- (5)①
         a = ph.b142_work5a()
@@ -62,7 +64,7 @@ class P1BasicQ2(PhysScene):
         self.think(7, prompt="持ち上げる力は、何ニュートンでしょう。")
         self.line(T(f"力 ＝ 重さ ＝ {num(a['F'])} N", th.SIZE_BODY), f"ゆっくり持ち上げるとき、持ち上げる力は重さとつり合います。だから、力は重さと同じ{num(a['F'])}ニュートンです。")
         self.line(T(f"距離 ＝ {num(a['s'])} m", th.SIZE_BODY), f"力の向きは上向きで、上に動いた距離が{num(a['s'])}メートルです。")
-        self.line(Tex(rf"W = {nu(a['F'],'N')} \times {nu(a['s'],'m')} = {nu(a['W'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(a['F'])}かける{num(a['s'])}で、{num(a['W'])}ジュールです。")
+        self.line(XT(rf"W = {nu(a['F'],'N')} \times {nu(a['s'],'m')} = {nu(a['W'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(a['F'])}かける{num(a['s'])}で、{num(a['W'])}ジュールです。")
         self.ans(f"力 {num(a['F'])}N　距離 {num(a['s'])}m　仕事 {num(a['W'])}J", f"答えは、力が{num(a['F'])}ニュートン、距離が{num(a['s'])}メートル、仕事が{num(a['W'])}ジュールです。")
         # ---------------- (5)②
         b = ph.b142_work5b()
@@ -73,6 +75,6 @@ class P1BasicQ2(PhysScene):
         self.think(6, prompt="考えてみましょう。")
         self.line(T(f"力 ＝ 加えた力 ＝ {num(b['F'])} N", th.SIZE_BODY), f"仕事を考える力は、物体に加えた力の、{num(b['F'])}ニュートンです。摩擦力ではありませんよ。")
         self.line(T(f"距離 ＝ {num(b['s'])} m", th.SIZE_BODY), f"力の向きに動いた距離は、{num(b['s'])}メートルです。")
-        self.line(Tex(rf"W = {nu(b['F'],'N')} \times {nu(b['s'],'m')} = {nu(b['W'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(b['F'])}かける{num(b['s'])}で、{num(b['W'])}ジュールです。")
+        self.line(XT(rf"W = {nu(b['F'],'N')} \times {nu(b['s'],'m')} = {nu(b['W'],'J')}", th.SIZE_BODY, th.OK), f"仕事は、{num(b['F'])}かける{num(b['s'])}で、{num(b['W'])}ジュールです。")
         self.ans(f"力 {num(b['F'])}N　距離 {num(b['s'])}m　仕事 {num(b['W'])}J", f"答えは、力が{num(b['F'])}ニュートン、距離が{num(b['s'])}メートル、仕事が{num(b['W'])}ジュールです。")
         self.sync(0.5)

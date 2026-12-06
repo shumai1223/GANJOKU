@@ -1,0 +1,17 @@
+# 共通ライブラリへの変更（物理担当）
+
+共通ファイル（lib/base.py, theme.py, text.py, problem.py, qa.py, tts.py, audit.py）の **動作は変えていない**。変更・追加は以下のみ。
+
+## tools/render.py（ハッシュの対象のみ変更）
+- `src_hash` で、物理シーン以外のシーンのキャッシュハッシュに `lib/phys_*.py` と `model/physics*.py` を含めない（物理側の編集で化学・天体のレンダリングキャッシュが無効にならないように）。物理シーンのハッシュは従来どおり lib/・model/ 全体を含む。レンダリング結果は変えない。
+
+## 物理専用ファイル（新規）
+- `lib/phys_common.py`（PhysScene, MistakeMixin, num/numtex/nu, rd, split_say, wrap, solve など）
+- `lib/phys_fig.py`（force_arrow, scale_key, Graph, EnergyBars）
+- `lib/phys_pulley.py`（Rig: fixed/movable/same/separate、force_arrows、count_marks）
+- `lib/phys_mech.py`（Incline, Lever, WheelAxle, 床・階段・押す図・摩擦の図）
+- `lib/phys_energy.py`（PathSim: 摩擦なしの経路運動の数値積分、drive）
+- `model/physics.py`（全問の答えと幾何）
+
+## 共有ファイルへの追記
+- なし（lib/text.py, lib/theme.py などは未変更）。

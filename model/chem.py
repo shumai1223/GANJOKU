@@ -146,6 +146,14 @@ def k5_neutral_volume():
     return K5_PLATEAU / K5_SLOPE
 
 
+def k5_ions_at(v_ba):
+    """課題5 問1(1)：硫酸 25 cm³（＝ Ba(OH)₂ 17.5 cm³ と過不足なく中和）に Ba(OH)₂ v_ba cm³ を加えたときの粒子数。
+
+    Ba(OH)₂ 1 cm³ ぶんを 1 組として数える。A 点（10 cm³）: H⁺ と SO₄²⁻ が残る。B 点（20 cm³）: Ba²⁺ と OH⁻ が余る。
+    """
+    return mix_h2so4_baoh2(k5_neutral_volume(), F(v_ba))
+
+
 K5_Q2_V_H2SO4 = [F(3, 2), F(5, 2), F(7, 2), F(9, 2), F(11, 2)]
 K5_Q2_MASS = [F(9, 10), F(3, 2), F(21, 10), F(12, 5), F(12, 5)]
 K5_Q2_BA_CM3 = F(100)
