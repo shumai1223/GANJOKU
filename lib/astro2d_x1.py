@@ -75,8 +75,8 @@ class Ring:
         return self.labels[name].animate.set_color(color)
 
 
-def zodiac_ring(arr: dict, earth: dict | None = None, center=(3.6, 0.15), orbit=(1.05, 1.05), star=(2.0, 2.0),
-                lab=(2.68, 2.12), show_sun=True, orbit_arrow=True, sun_label=True, earth_color=th.EARTH,
+def zodiac_ring(arr: dict, earth: dict | None = None, center=(3.55, 0.3), orbit=(1.15, 1.15), star=(2.15, 2.15),
+                lab=(2.75, 2.32), show_sun=True, orbit_arrow=True, sun_label=True, earth_color=th.EARTH,
                 ring_style=True, season: dict | None = None, label_px=th.SIZE_NOTE, earth_label_px=th.SIZE_NOTE,
                 arrow_theta=None, arrow_bold=True, sun_label_at=(0.0, -0.5), outer: dict | None = None, tag_off: float = 0.3):
     """黄道12星座のリング図。arr: 星座名→角度(°, 右から反時計回り)。earth: 記号→角度。
@@ -198,12 +198,12 @@ class SkyPanel:
     """地球から見た空のパネル（南向き・西向き）。facing='S'：東が左・南が中央・西が右。facing='W'：南が左・西が中央・北が右。
     az_span: 中央から左右に何°まで。 alt_max: 上端の高度。"""
 
-    def __init__(self, center=(3.6, 0.5), size=(6.2, 3.6), facing="S", az_span=100.0, alt_max=75.0, lat=A.LAT_JAPAN,
-                 ground=0.28, ticks=True, north_arrow=False, side_labels=True):
+    def __init__(self, center=(3.6, 0.45), size=(6.6, 4.5), facing="S", az_span=100.0, alt_max=75.0, lat=A.LAT_JAPAN,
+                 ground=0.28, ticks=True, north_arrow=False, side_labels=True, az_center=None):
         self.cx, self.cy = center
         self.w, self.h = size
         self.facing, self.lat = facing, lat
-        self.az0 = 180.0 if facing == "S" else 270.0
+        self.az0 = (180.0 if facing == "S" else 270.0) if az_center is None else az_center
         self.az_span, self.alt_max = az_span, alt_max
         self.gh = ground
         self.sx = (self.w / 2) / az_span
@@ -578,13 +578,14 @@ def tick_box(w=1.0, h=0.5):
 
 
 # ======================================================================================================== リング図の上の向きの矢印
-def dir_arrow(ring: Ring, theta_e: float, dir_deg: float, color=th.OK, name: str | None = None, r_end: float = 1.78,
-              start=None, side: float = 1.0):
+def dir_arrow(ring: Ring, theta_e: float, dir_deg: float, color=th.OK, name: str | None = None, r_end: float | None = None,
+              start=None, side: float = 1.0, at: float = 0.55):
     """地球(θe)から、星座の円の方向 dir_deg（ページの角度）へ向かう矢印と、方角名ラベル。戻り値 VGroup(矢印, ラベル)。
     start を渡すと、そこから描く。矢印の先は半径 r_end の円（リング図の中心から測る）に届くようにする。"""
     cx, cy = ring.center
     ox, oy = ring.geom["orbit"]
     sx, sy = ring.geom["star"]
+    r_end = 0.89 * ring.geom["star"][0] if r_end is None else r_end
     p0 = ring.at(theta_e) if start is None else start
     d = np.array([math.cos(math.radians(dir_deg)), math.sin(math.radians(dir_deg)), 0.0])
     rel = p0 - pt(cx, cy)
@@ -597,6 +598,78 @@ def dir_arrow(ring: Ring, theta_e: float, dir_deg: float, color=th.OK, name: str
     g = VGroup(ar)
     if name:
         perp = np.array([-d[1], d[0], 0.0])
-        lab = T(name, th.SIZE_NOTE, color, weight="BOLD").move_to(p0 + 0.55 * t * d + 0.27 * side * perp)
+        lab = T(name, th.SIZE_NOTE, color, weight="BOLD").move_to(p0 + at * t * d + 0.27 * side * perp)
         g.add(lab)
     return g
+
+
+# ======================================================================================================== 太陽の赤経・星座の群れ
+def sun_ra_doy(doy: float) -> float:
+    """通日 doy の太陽の赤経[°]（春分=80日で黄経0°の簡易モデル。P.sun_dec_doy と同じ前提）"""
+    lam = math.radians((doy - P.EQ_DAY["春分"]) * 360.0 / 365.0)
+    return math.degrees(math.atan2(math.cos(math.radians(A.EPS)) * math.sin(lam), math.cos(lam))) % 360.0
+
+
+def hour_angle_at(abbr: str, doy: float, clock_hour: float) -> float:
+    """その日・その時刻（真太陽時）に、星座 abbr が子午線から西へ何°にあるか。LST = 太陽の赤経 + 15°(t−12)"""
+    ra_c, _ = const_center(abbr)
+    lst = sun_ra_doy(doy) + 15.0 * (clock_hour - 12.0)
+    return (lst - ra_c + 180.0) % 360.0 - 180.0
+
+
+def polar_cas(center, scale, psi_cw, color=th.TEXT, width=3.0):
+    """北極星のまわりに、位置角 psi_cw（真上から時計回り[°]）でカシオペヤ座を描く（北極星が center）"""
+    ra_c, _ = const_center("Cas")
+
+    def proj(ra, dec):
+        ang = math.radians(-psi_cw + (ra_c - ra))
+        r = (90.0 - dec) * scale
+        return center[0] - r * math.sin(ang), center[1] + r * math.cos(ang)
+    return draw_lines(_lines("Cas"), proj, color, width)
+
+
+# ======================================================================================================== 地球を中心にした星座の輪
+class Wheel:
+    def __init__(self, group, labels, center, R):
+        self.group, self.labels, self.center, self.R = group, labels, center, R
+
+    def at(self, theta, k=1.0):
+        return pt(self.center[0] + self.R * k * math.cos(math.radians(theta)), self.center[1] + self.R * k * math.sin(math.radians(theta)))
+
+
+def earth_wheel(arr: dict, center=(3.55, 0.3), R=1.75, lab_k=1.42, px=th.SIZE_NOTE, earth_text="地球"):
+    """地球を中心にして、黄道12星座を等間隔に並べた輪（課題28の図）。arr: 星座名→角度。"""
+    cx, cy = center
+    g = VGroup(Circle(radius=R, stroke_color=th.LINE, stroke_width=2.5, stroke_opacity=0.7).move_to(pt(cx, cy)))
+    labels = {}
+    for name, a in arr.items():
+        r = math.radians(a)
+        g.add(Line(pt(cx, cy), pt(cx + R * math.cos(r), cy + R * math.sin(r)), color=th.MUTED, stroke_width=1.8, stroke_opacity=0.5))
+        g.add(Dot(pt(cx + R * math.cos(r), cy + R * math.sin(r)), radius=0.06, color=th.MUTED))
+        t = T(name, px, th.MUTED).move_to(pt(cx + R * lab_k * 1.0 * math.cos(r) * (1.0 if abs(math.cos(r)) < 0.2 else 1.0), cy + R * lab_k * 0.9 * math.sin(r)))
+        g.add(t)
+        labels[name] = t
+    g.add(Circle(radius=0.28, stroke_color=th.BG, stroke_width=2, fill_color=th.EARTH, fill_opacity=1).move_to(pt(cx, cy)),
+          T(earth_text, px, th.TEXT).move_to(pt(cx, cy - 0.58)))
+    return Wheel(g, labels, center, R)
+
+
+def cas_wheel(center=(3.6, 0.4), R=2.2, scale=0.052, marks: dict | None = None, spokes_every=45, lab_k=1.17, label_px=th.SIZE_NOTE):
+    """北の空：北極星を中心の円盤に、カシオペヤ座を位置角 psi_cw（真上から時計回り[°]）に並べる。
+    marks: 名前→psi_cw。名前は円の外側（半径 R·lab_k）に出す。戻り値 (group, {名前: カシオペヤのVGroup}, label辞書)"""
+    cx, cy = center
+    g = VGroup(Circle(radius=R, stroke_color=th.LINE, stroke_width=3, fill_color="#101A33", fill_opacity=1).move_to(pt(cx, cy)))
+    for k in range(0, 360, spokes_every):
+        a = math.radians(90 - k)
+        g.add(DashedLine(pt(cx, cy), pt(cx + R * math.cos(a), cy + R * math.sin(a)), color=th.MUTED, stroke_width=1.6, stroke_opacity=0.7))
+    g.add(Dot(pt(cx, cy), radius=0.07, color=th.SUN))
+    cas, labs = {}, {}
+    for name, psi in (marks or {}).items():
+        c = polar_cas(center, scale, psi, th.TEXT)
+        cas[name] = c
+        g.add(c)
+        a = math.radians(90 - psi)
+        t = T(name, label_px, th.WARN, weight="BOLD").move_to(pt(cx + R * lab_k * math.cos(a), cy + R * lab_k * math.sin(a)))
+        g.add(t)
+        labs[name] = t
+    return g, cas, labs

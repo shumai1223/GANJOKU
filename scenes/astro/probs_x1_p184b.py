@@ -6,7 +6,7 @@ from lib.astro2d_x1 import *
 from lib.astro2d_flow_x1 import AstroScene
 from model import astro_prob_x1 as P
 
-CEN = (3.6, 0.15)
+CEN = (3.55, 0.3)
 
 
 class ProbsX1P184B(AstroScene):
@@ -40,7 +40,7 @@ class ProbsX1P184B(AstroScene):
         # (2)(3)
         self.drop(ed, sray, sdot)
         self.sub(["(2) 天球上の太陽の見かけの", "　　通り道を何というか。"], narr="二問目。天球上の、太陽の見かけの通り道を、何というでしょうか。", think=3.5, prompt="考えてみましょう。")
-        circle = Circle(radius=2.0, stroke_color=th.SUN, stroke_width=6).move_to(pt(*CEN))
+        circle = Circle(radius=2.15, stroke_color=th.SUN, stroke_width=6).move_to(pt(*CEN))
         self.add_q(circle)
         self.say("太陽が、一年かけて通る、星座の円。これが黄道です。")
         self.play(Create(circle), run_time=2.0)
@@ -56,9 +56,9 @@ class ProbsX1P184B(AstroScene):
         # (5)
         self.clear_q()
         ring = zodiac_ring(P.ARR_184, {"A": 90.0, "B": 180.0, "C": 270.0, "D": 0.0}, center=CEN,
-                           orbit=(1.05, 1.05), star=(2.0, 2.0), lab=(2.55, 2.12), sun_label_at=(0.55, 0.45),
+                           orbit=(1.15, 1.15), star=(2.15, 2.15), lab=(2.7, 2.32), sun_label=False,
                            outer={"A": "（春）", "B": "（夏）", "C": "（秋）", "D": "（冬）"})
-        self.ask(K + "(5)", pg, ["(5) 図は地球の公転と、", "黄道上の4つの星座。", "地球がA、Dの位置にあるとき、", "太陽はどの星座の方向にあるか。"],
+        self.ask(K + "(5)", pg, ["(5) 図は地球の公転と、", "黄道上の4つの星座（中央は太陽）。", "地球がA、Dの位置にあるとき、", "太陽はどの星座の方向にあるか。"],
                  fig=ring.group, narr="五問目。図は、地球の公転と、黄道上の四つの星座です。地球がAと、Dの位置にあるとき、太陽は、それぞれどの星座の方向にあるでしょうか。",
                  think=6, recap=["(5) 地球がA、Dのとき、", "　太陽はどの星座の方向か。"])
         self.push(T("地球 → 太陽 → その先の星座", th.SIZE_BODY, th.OK), "地球から太陽へ線を引いて、その先の星座を読みます。")

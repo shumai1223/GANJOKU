@@ -513,3 +513,24 @@ def basic2_geometry_check() -> dict:
     月食は太陽の反対側 E=180°。"""
     return dict(solar_E=ECLIPSE_BASIC["2-3-E"], lunar_E=ECLIPSE_BASIC["2-4-E"],
                 solar_name=A.moon_phase_name(0.0), lunar_name=A.moon_phase_name(180.0))
+
+
+# =====================================================================
+# 課題31 の解説図（p204 上）: 地球は下(270°)。A=接点、B=Aより遠い、C=Aより近い、D=太陽の向こう側（地球・太陽を結ぶ直線上）
+# =====================================================================
+BOOK_MAX_ELONG = 47            # 資料の「最大離角（約47°）」。計算値は asin(0.72)=46.05°（金星の離心率で 45〜47.8° の間を動くので矛盾しない）
+K31_METHOD_PHI = {"A": venus_tangent_phi(270.0, east=True), "B": 165.0, "C": 250.0, "D": 90.0}
+
+
+def k31_method() -> dict:
+    """課題31 解説: A（接点）は最大離角で半月。B は A より遠く欠けが小さい・小さく見える。C は A より近く欠けが大きい・大きく見える。
+    D は地球・太陽と一直線で（外合）見えない。各位置の情報を計算して関係を検算する。"""
+    info = {k: venus_info(270.0, phi) for k, phi in K31_METHOD_PHI.items()}
+    A_, B_, C_, D_ = (info[k] for k in "ABCD")
+    ok = (abs(A_["frac"] - 0.5) < 0.02 and B_["dist"] > A_["dist"] > C_["dist"] and B_["frac"] > 0.5 > C_["frac"]
+          and B_["size"] < A_["size"] < C_["size"] and not D_["visible"])
+    return dict(info=info, ok=ok, max_elong=asin_deg(A.VENUS_A), book_max_elong=BOOK_MAX_ELONG)
+
+
+def asin_deg(x: float) -> float:
+    return r2d(math.asin(x))

@@ -24,12 +24,12 @@ class ProbsX2EclipseP2b(SciScene, QuizMixin):
     def construct(self):
         a4 = P.p2_answers()["4"]
         rs, rm = 0.85, 0.9
-        k3 = 0.55
+        k3 = 0.8
         fig3 = VGroup()
         for i, x in enumerate((1.9, 0.9, -0.3)):
-            fig3.add(sun_and_moon([2.0 + 2.1 * i, 0.9], rs, rm, x, k3, dashed=False))
+            fig3.add(sun_and_moon([1.6 + 2.25 * i, 0.9], rs, rm, x, k3, dashed=False))
             if i < 2:
-                fig3.add(Arrow([2.0 + 2.1 * i + 0.7, 0.9, 0], [2.0 + 2.1 * i + 1.4, 0.9, 0], color=th.MUTED, stroke_width=4, buff=0, tip_length=0.18))
+                fig3.add(Arrow([1.6 + 2.25 * i + 0.9, 0.9, 0], [1.6 + 2.25 * i + 1.45, 0.9, 0], color=th.MUTED, stroke_width=4, buff=0, tip_length=0.18))
         # ---------- (4)
         self.set_chip("練習問題2 (4)　p.202")
         col = self.new_col()
@@ -42,22 +42,23 @@ class ProbsX2EclipseP2b(SciScene, QuizMixin):
                   col.push(T("に公転しているから。", th.SIZE_BODY)), run_time=0.6)
         self.sync()
         self.q_think(7)
-        c0 = np.array([3.7, 0.55, 0.0])
+        c0 = np.array([3.4, 0.7, 0.0])
+        KB = 1.2
         X = ValueTracker(1.9)
         self.track("moon_x", X, "dec")
 
         def eclipse_now():
-            return sun_and_moon(c0, rs, rm, X.get_value())
+            return sun_and_moon(c0, rs, rm, X.get_value(), KB)
         sun_view = always_redraw(eclipse_now)
-        w_lab = T("西", th.SIZE_NOTE, th.MUTED).move_to([c0[0] + 2.4, c0[1] - 1.45, 0])
-        e_lab = T("東", th.SIZE_NOTE, th.MUTED).move_to([c0[0] - 2.4, c0[1] - 1.45, 0])
-        cap = T("南の空の太陽（南向き）", th.SIZE_NOTE, th.MUTED).move_to([c0[0], c0[1] + 1.55, 0])
+        w_lab = T("西", th.SIZE_NOTE, th.MUTED).move_to([c0[0] + 3.0, c0[1] - 1.95, 0])
+        e_lab = T("東", th.SIZE_NOTE, th.MUTED).move_to([c0[0] - 3.0, c0[1] - 1.95, 0])
+        cap = T("南の空の太陽（南向き）", th.SIZE_NOTE, th.MUTED).move_to([c0[0], c0[1] + 1.75, 0])
         self.say("月が、太陽の前を通っていきます。欠けはじめるのは、太陽の右側、つまり西側です。")
         self.play(col.clear(), FadeOut(fig3), FadeIn(sun_view), FadeIn(w_lab), FadeIn(e_lab), FadeIn(cap), run_time=0.6)
         self.play(X.animate.set_value(-0.35), run_time=7.0, rate_func=linear)
         self.sync(0.1)
-        arrow = Arrow([c0[0] + 2.2, c0[1] - 1.1, 0], [c0[0] - 1.6, c0[1] - 1.1, 0], color=th.HINT, stroke_width=6, buff=0)
-        at = T("月の動く向き", th.SIZE_NOTE, th.HINT).move_to([c0[0], c0[1] - 1.1 - 0.4, 0])
+        arrow = Arrow([c0[0] + 2.8, c0[1] - 1.5, 0], [c0[0] - 2.8, c0[1] - 1.5, 0], color=th.HINT, stroke_width=6, buff=0)
+        at = T("月の動く向き", th.SIZE_NOTE, th.HINT).move_to([c0[0], c0[1] - 1.5 - 0.4, 0])
         col2 = self.new_col()
         self.say("月は、西から東へ動くので、太陽の西側から欠けます。")
         self.play(GrowArrow(arrow), FadeIn(at), run_time=0.8)
@@ -74,6 +75,10 @@ class ProbsX2EclipseP2b(SciScene, QuizMixin):
         # ---------- よくある間違い
         self.set_chip("よくある間違い")
         col = self.new_col()
+        fs, fl = eclipse_fig("solar", x_sun=0.6, y=1.2, scale=0.62, extend=0.9), eclipse_fig("lunar", x_sun=0.6, y=-0.95, scale=0.62, extend=0.9)
+        cs = T("日食：新月のとき", th.SIZE_NOTE, th.SUN).move_to([3.6, 2.3, 0])
+        cl = T("月食：満月のとき", th.SIZE_NOTE, th.MOON).move_to([3.6, 0.15, 0])
+        self.play(FadeIn(fs["group"]), FadeIn(fl["group"]), FadeIn(cs), FadeIn(cl), run_time=0.6)
         rows = [("日食は満月、月食は新月", "日食は新月、月食は満月"),
                 ("新月のたびに日食が起こる", "新月でも起こらないことが多い")]
         say_wrong = ["まず、日食と月食を、逆にしてしまう間違いです。日食は新月、月食は満月です。",
@@ -91,4 +96,4 @@ class ProbsX2EclipseP2b(SciScene, QuizMixin):
             else:
                 self.sync(0.4)
         self.sync(0.3)
-        self.play(FadeOut(col.items), run_time=0.4)
+        self.play(FadeOut(col.items), FadeOut(fs["group"]), FadeOut(fl["group"]), FadeOut(cs), FadeOut(cl), run_time=0.4)

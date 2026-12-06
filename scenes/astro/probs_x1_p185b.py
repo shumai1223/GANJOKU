@@ -7,9 +7,9 @@ from lib.astro2d_x1 import _lines
 from lib.astro2d_flow_x1 import AstroScene
 from model import astro_prob_x1 as P
 
-C = (3.6, 0.35)
-R = 1.95
-SC = 0.047                    # 1°あたりの長さ
+C = (3.6, 0.4)
+R = 2.2
+SC = 0.053                    # 1°あたりの長さ
 
 
 def cas_group(psi_cw, color=th.TEXT):
@@ -38,7 +38,7 @@ def base_fig():
         t = T(n, th.SIZE_NOTE, th.WARN, weight="BOLD").move_to(pt(C[0] + (R + 0.3) * math.cos(a), C[1] + (R + 0.3) * math.sin(a)))
         g.add(t)
         labs[n] = t
-    g.add(Dot(pt(*C), radius=0.07, color=th.SUN), T("● 中心は北極星", th.SIZE_NOTE, th.SUN).move_to(pt(C[0], C[1] - R - 0.45)))
+    g.add(Dot(pt(*C), radius=0.07, color=th.SUN), T("● 中心は北極星", th.SIZE_NOTE, th.SUN).move_to(pt(C[0] - 2.0, C[1] - R - 0.25)))
     return g, labs
 
 

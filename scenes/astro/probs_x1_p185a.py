@@ -6,7 +6,7 @@ from lib.astro2d_x1 import *
 from lib.astro2d_flow_x1 import AstroScene
 from model import astro_prob_x1 as P
 
-CEN = (3.6, 0.55)
+CEN = (3.6, 0.45)
 
 
 def moving(panel, tracker, color=th.TEXT):
@@ -16,14 +16,14 @@ def moving(panel, tracker, color=th.TEXT):
 
 def box_at(panel, H, label):
     cx, cy = panel.center_of("Ori", H)
-    b = DashedVMobject(Rectangle(width=1.25, height=1.6, stroke_color=th.MUTED, stroke_width=2.5).move_to(pt(cx, cy)), num_dashes=24)
-    t = T(label, th.SIZE_NOTE, th.MUTED, weight="BOLD").move_to(pt(cx, cy + 1.2))
+    b = DashedVMobject(Rectangle(width=1.4, height=1.9, stroke_color=th.MUTED, stroke_width=2.5).move_to(pt(cx, cy)), num_dashes=24)
+    t = T(label, th.SIZE_NOTE, th.MUTED, weight="BOLD").move_to(pt(cx, cy + 1.35))
     return VGroup(b, t)
 
 
 class ProbsX1P185A(AstroScene):
     def construct(self):
-        sp = SkyPanel(center=CEN, size=(6.2, 3.6), az_span=75.0, alt_max=75.0)
+        sp = SkyPanel(center=CEN, size=(6.6, 4.5), az_span=75.0, alt_max=66.0)
         boxes = VGroup(box_at(sp, -30, "A"), box_at(sp, 30, "B"))
         ori0 = sp.const_at_hour_angle("Ori", 0.0)
         fig = VGroup(sp.frame, boxes, ori0)
@@ -74,7 +74,7 @@ class ProbsX1P185A(AstroScene):
         self.push(T("位置は 東 → 西 → ア", th.SIZE_BODY, th.OK), "同じ時刻に見える位置は、東から西へ動いていきます。")
         self.finish("答え  ① ア  ② ア", "答えは、どちらもアです。")
         # (3)
-        ring = zodiac_ring(P.ARR_186, {"今": 150.0}, center=(3.6, 0.15), orbit_arrow=False)
+        ring = zodiac_ring(P.ARR_186, {"今": 150.0}, orbit_arrow=False)
         self.sub(["(3) 同じ時刻に見える星座の位置が", "変わるのは、なぜか。"], narr="最後の三問目。同じ時刻に見える星座の位置が変わるのは、なぜでしょうか。",
                  think=5, prompt="考えてみましょう。")
         self.play(FadeOut(fig), FadeOut(m2), run_time=0.4)

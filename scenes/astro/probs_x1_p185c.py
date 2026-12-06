@@ -6,7 +6,7 @@ from lib.astro2d_x1 import *
 from lib.astro2d_flow_x1 import AstroScene
 from model import astro_prob_x1 as P
 
-CEN = (3.6, 0.15)
+CEN = (3.55, 0.3)
 
 
 class ProbsX1P185C(AstroScene):
@@ -50,7 +50,7 @@ class ProbsX1P185C(AstroScene):
         self.say("そこから時計回りに90°の、下を向く先が、西。ふたご座。夕方に南中します。")
         self.play(Create(b_west), ring.hl("ふたご座", th.WARN), run_time=1.2)
         self.sync(0.2)
-        b_east = dir_arrow(ring, 0.0, 90.0, th.HINT, "東")
+        b_east = dir_arrow(ring, 0.0, 90.0, th.HINT, "東", at=0.85)
         self.add_q(b_east)
         self.say("反時計回りに90°の、上を向く先が、東。いて座。明け方に南中します。")
         self.play(Create(b_east), ring.hl("いて座", th.HINT), run_time=1.2)

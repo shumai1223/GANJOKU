@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 import re
+import math
 from manim import (VGroup, FadeIn, FadeOut, Write, Create, RoundedRectangle, Rectangle, UP, DOWN, LEFT, RIGHT, ORIGIN,
                    Indicate, ReplacementTransform, Transform)
 import numpy as np
@@ -174,7 +175,7 @@ class AstroScene(SciScene, ProblemKit):
             self.sub(recap)
         return self.col
 
-    def sub(self, qlines, narr=None, think=0.0, prompt="考えてみましょう。", qpx=th.SIZE_BODY, keep=0):
+    def sub(self, qlines, narr=None, think=0.0, prompt="考えてみましょう。", qpx=th.SIZE_BODY, keep=0, recap=None):
         """小問に進む：左カラムを消して、小問の文を最上段に置く。図はそのまま。keep=残す行数（問題文の先頭から）。"""
         gone = self._left[keep:] + self._ans
         self._ans = []
@@ -202,6 +203,8 @@ class AstroScene(SciScene, ProblemKit):
             self.s(n_)
         if think:
             self.think(think, pos=self.THINK_POS, prompt=prompt)
+        if recap:
+            return self.sub(recap)
         return mobs
 
     def push(self, mob, narr=None, reading=None, anims=(), indent=0.0, pad=0.25, run_time=0.8):
@@ -250,3 +253,60 @@ class AstroScene(SciScene, ProblemKit):
             self.ask(kind, page, qs, fig=fig, narr=nq, think=think, prompt="考えてみましょう。", qpx=qpx)
             self.finish(ans, na)
         self.clear_q()
+
+
+    # ---------------------------------------------------------------- リング図の上で地球を公転させる（角度は累積・単調）
+    _sweep_id = 0
+
+    def sweep(self, ring, th0, dtheta, run_time=3.0, wedge=True, arrow_t=None, star_dir=None, label=True, color=th.EARTH,
+              say=None, sun_ray=False):
+        """地球を th0 から th0+dtheta まで反時計回りに動かす。扇形(動いた角)・角度の数字・(任意で)南向き矢印と星への線。
+        戻り値: (tracker, 追加したMobject のリスト)。終わったら freeze(objs) で updater を止める。"""
+        from manim import always_redraw, Sector, Circle, Arrow, DashedLine, ValueTracker, Dot
+        AstroScene._sweep_id += 1
+        tr = ValueTracker(th0)
+        self.track(f"sweep_{AstroScene._sweep_id}", tr, "inc")
+        cx, cy = ring.center
+        R0 = ring.geom["orbit"][0]
+        objs = []
+        for k in ring.earth:
+            ring.earth[k].set_opacity(0)
+        if wedge:
+            w = always_redraw(lambda: Sector(radius=R0, start_angle=math.radians(th0),
+                                             angle=max(math.radians(tr.get_value() - th0), 1e-3),
+                                             fill_color=color, fill_opacity=0.28, stroke_width=0).move_arc_center_to(pt(cx, cy)))
+            objs.append(w)
+        ed = always_redraw(lambda: Circle(radius=0.15, stroke_color=th.BG, stroke_width=2, fill_color=th.EARTH, fill_opacity=1).move_to(ring.at(tr.get_value())))
+        objs.append(ed)
+        if arrow_t is not None:
+            def arrow():
+                e = tr.get_value()
+                a = math.radians(e + 15 * (arrow_t - 24))
+                p0 = ring.at(e)
+                return Arrow(p0, p0 + 0.95 * np.array([math.cos(a), math.sin(a), 0]), buff=0, color=th.OK, stroke_width=5,
+                             max_tip_length_to_length_ratio=0.35)
+            objs.append(always_redraw(arrow))
+        if star_dir is not None:
+            objs.append(always_redraw(lambda: DashedLine(ring.at(tr.get_value()), ring.at(star_dir, "star"), color=th.SUN, stroke_width=3)))
+            objs.append(Dot(ring.at(star_dir, "star"), radius=0.1, color=th.SUN))
+        if sun_ray:
+            objs.append(always_redraw(lambda: DashedLine(ring.at(tr.get_value()), ring.at(tr.get_value() + 180.0, "star"), color=th.SUN, stroke_width=4)))
+            objs.append(always_redraw(lambda: Dot(ring.at(tr.get_value() + 180.0, "star"), radius=0.14, color=th.SUN)))
+        if label:
+            def lab():
+                v = tr.get_value() - th0
+                a = math.radians(th0 + v / 2)
+                return T(f"{int(round(v))}°", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pt(cx + 0.5 * R0 * math.cos(a), cy + 0.5 * R0 * math.sin(a)))
+            objs.append(always_redraw(lab))
+        self.add(*objs)
+        self.add_q(*objs)
+        if say:
+            self.say(say, rd(say))
+        self.play(tr.animate.set_value(th0 + dtheta), run_time=run_time)
+        if say:
+            self.sync(0.2)
+        return tr, objs
+
+    def freeze(self, objs):
+        for m in objs:
+            m.clear_updaters()

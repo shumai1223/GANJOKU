@@ -204,3 +204,11 @@ def test_disc_intersection_is_circle_arc_boundary():
     on_shadow = [p for p in poly if abs(np.hypot(p[0] + (R + 1.0) - 0.8, p[1]) - R) < 1e-6]
     assert len(on_shadow) > 10
     assert L.disc_intersection((0, 0), 1.0, (-(R + 1.0) - 0.1, 0), R) is None
+
+
+def test_k31_method_relations():
+    m = P.k31_method()
+    assert m["ok"]
+    assert abs(m["max_elong"] - 46.05) < 0.01 and m["book_max_elong"] == 47
+    i = m["info"]
+    assert i["A"]["elong"] > 0 and i["B"]["elong"] > 0 and i["C"]["elong"] > 0      # すべて太陽の東＝よいの明星側
