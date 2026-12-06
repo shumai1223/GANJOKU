@@ -7,7 +7,7 @@ from lib.astro2d_x2 import *
 from model import astro as A
 from model import astro_prob_x2 as P
 
-C, R = (3.7, 0.35), 2.0
+C, R = (3.7, 0.2), 2.3
 ANG_A = 118.0
 
 
@@ -18,17 +18,17 @@ class ProbsX2SunBasic(SciScene, QuizMixin):
         self.chapter_card("天体　問題解説 5", "太陽と太陽系", "ゴール：太陽の表面と、太陽系の天体を答える",
                           narration="最後は、太陽と太陽系です。基本演習から、一問ずつ、確かめましょう。")
         self.set_chip("基本演習1 太陽　p.208")
-        sun = sun_disc(C, R, spots=[(22, 28), (16, 14)], spot_size=0.2, fill="#FFC93A")
-        core = Circle(radius=0.8, stroke_width=0, fill_color="#E8890C", fill_opacity=1).move_to(v3(*C)).set_z_index(1)
+        sun = sun_disc(C, R, spots=[(20, -40), (40, -30)], spot_size=0.3, fill="#FFC93A")
+        core = Circle(radius=0.95, stroke_width=0, fill_color="#E8890C", fill_opacity=1).move_to(v3(*C)).set_z_index(1)
         prom = prominence_arc(C, R, ANG_A)
-        cor = corona_ring(C, R, 0.5)
         pa = polar(np.array([C[0], C[1], 0.0]), R + 0.85, ANG_A)
-        sp = P.sunspot_xy(22, 28)
+        sp = P.sunspot_xy(20, -40)
         sp_pos = v3(C[0] - R * sp[0], C[1] + R * sp[1])
         la = T("A", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(pa + v3(-0.3, 0.2))
-        lb = T("B", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(sp_pos + v3(0.65, 0.5))
-        lbl = Line(sp_pos + v3(0.1, 0.08), sp_pos + v3(0.45, 0.36), color=th.WARN, stroke_width=3)
-        fig = VGroup(cor, sun, core, prom, la, lb, lbl)
+        lb = T("B", th.SIZE_BODY, th.WARN, weight="BOLD").move_to(sp_pos + v3(1.2, 0.85))
+        lbl = Line(sp_pos + v3(0.12, 0.1), sp_pos + v3(0.9, 0.68), color=th.WARN, stroke_width=3)
+        core_t = T("内部", th.SIZE_NOTE, th.BG, weight="BOLD").move_to(v3(*C)).set_z_index(2)
+        fig = VGroup(sun, core, core_t, prom, la, lb, lbl)
         col = self.new_col()
         self.play(FadeIn(fig), run_time=0.9)
 

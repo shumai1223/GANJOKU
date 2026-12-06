@@ -28,9 +28,10 @@ def section_fig(kind: str):
     g = VGroup(es.circle(), es.orbit_plane(1.28), es.axis(1.3), es.equator(1.0), es.sun_rays(3, span=0.95, length=1.0), es.ray_to_observer(length=1.6),
                es.horizon(0.95), es.observer(), arc, lab)
     n = es.g["n"]
+    g.add(T("太陽の光", th.SIZE_NOTE, th.SUN).move_to(pt(1.6, -1.45)))
     g.add(T("地軸", th.SIZE_NOTE, th.AXIS).move_to(es.v(n, 1.3) + pt(0.0, 0.3)))
     e = es.g["e"]
-    g.add(T("赤道", th.SIZE_NOTE, th.WARN).move_to(es.v((-e[0], -e[1]), 1.0) + pt(0.45, 0.0 if abs(e[1]) < 0.01 else -0.1 * (1 if e[1] > 0 else -1))))
+    g.add(T("赤道", th.SIZE_NOTE, th.WARN).move_to(es.v((-e[0], -e[1]), 1.0) + pt(0.5, 0.3 if abs(e[1]) < 0.01 else -0.1 * (1 if e[1] > 0 else -1))))
     return g, es
 
 
@@ -52,8 +53,8 @@ class ProbsX1S191(AstroScene):
         self.sync(0.2)
         self.push(T("地軸は 垂直から 約23.4°", th.SIZE_BODY, th.WARN, weight="BOLD"), "地軸は、いつも同じ向きに傾いたまま、公転します。")
         self.drop(vline, arc, tilt)
-        ringA = Circle(radius=0.62, stroke_color=th.SUN, stroke_width=5).move_to(pA)
-        ringC = Circle(radius=0.62, stroke_color=th.HINT, stroke_width=5).move_to(so.pos("C"))
+        ringA = Circle(radius=0.5, stroke_color=th.SUN, stroke_width=5).move_to(pA)
+        ringC = Circle(radius=0.5, stroke_color=th.HINT, stroke_width=5).move_to(so.pos("C"))
         self.add_q(ringA, ringC)
         self.sub(["(2) 季節が変わる理由"], think=0)
         self.say("左の夏至の位置では、北半球が太陽の方向に傾き、北半球では、太陽の南中高度が高くなります。")
@@ -76,7 +77,7 @@ class ProbsX1S191(AstroScene):
                                "春分と秋分は、地軸に対して垂直な方向から、太陽の光が当たります。"], think=0)
         self.say("このとき、南中高度は、90度ひく緯度で、90ひく36で、54度です。")
         self.sync(0.2)
-        self.push(T("春分・秋分  90° − 36° ＝ 54°", th.SIZE_BODY, th.OK, weight="BOLD"), None)
+        self.push(T("春分・秋分  90° − 36° ＝ 54°", th.SIZE_NOTE, th.OK, weight="BOLD"), None)
         cur = g0
         for kind, expr, nar in (("夏至", "夏至  90° −(36°−23.4°) ＝ 77.4°", "夏至は、北半球が太陽側に傾くので、緯度から23.4度をひいた角を、90度からひいて、77.4度です。"),
                                 ("冬至", "冬至  90° −(36°＋23.4°) ＝ 30.6°", "冬至は、太陽と反対側に傾くので、緯度に23.4度をたした角を、90度からひいて、30.6度です。")):
@@ -86,7 +87,7 @@ class ProbsX1S191(AstroScene):
             if cur in self._q_objs:
                 self._q_objs.remove(cur)
             cur = g1
-            self.push(T(expr, th.SIZE_NOTE if False else th.SIZE_BODY, COL[kind], weight="BOLD"), nar)
+            self.push(T(expr, th.SIZE_NOTE, COL[kind], weight="BOLD"), nar)
         self.sub(["南中高度の求め方"], think=0)
         self.push(T("90° − 緯度 ＋ 太陽の赤緯", th.SIZE_BODY, th.OK, weight="BOLD"), "まとめると、南中高度は、90度ひく緯度、たす太陽の赤緯です。")
         self.push(T("赤緯：夏至＋23.4°　春秋分0°　冬至−23.4°", th.SIZE_NOTE, th.TEXT), "赤緯は、夏至がプラス23.4度、春分と秋分が0度、冬至がマイナス23.4度です。")
@@ -96,7 +97,7 @@ class ProbsX1S191(AstroScene):
         hv = HemiView(center=(3.6, -0.2), R=2.5, el=22.0, lat=90.0)
         paths = VGroup(hv.path(A.EPS, th.SUN, 6), hv.path(0.0, th.OK, 6))
         tags = VGroup(T("夏至", th.SIZE_NOTE, th.SUN, weight="BOLD").move_to(hv.p(0.0, 0.0, math.sin(math.radians(A.EPS))) + pt(0.0, 0.95)),
-                      T("春分・秋分", th.SIZE_NOTE, th.OK, weight="BOLD").move_to(pt(3.6, -2.45)))
+                      T("春分・秋分", th.SIZE_NOTE, th.OK, weight="BOLD").move_to(hv.p(1.0, 0.0, 0.0) + pt(0.0, -0.42)))
         fig8 = VGroup(hv.base(), paths, tags)
         self.ask("解説 ▼8", "p.191", ["▼8 緯度と日周運動", "①北極付近", "　夏至のころ：1日中", "　太陽が沈まない。", "　冬至のころ：1日中", "　太陽が昇らない。"],
                  fig=fig8, narr=["▼8、緯度と、太陽の日周運動です。", "まず、北極付近です。夏至のころは、太陽が、地平線の上を、ぐるりと一周し、1日中、沈みません。",
@@ -106,7 +107,7 @@ class ProbsX1S191(AstroScene):
                  narr="次に、南極付近です。北極付近とは逆に、夏至のころは、1日中、太陽が昇らず、冬至のころは、1日中、沈みません。", think=0)
         self.wait(0.5)
         hv2 = HemiView(center=(3.6, -0.3), R=2.5, el=22.0, lat=0.0)
-        fig2 = VGroup(hv2.base(), hv2.dir_labels(), hv2.path(A.EPS, th.SUN, 5), hv2.path(0.0, th.OK, 5), hv2.path(-A.EPS, th.HINT, 5))
+        fig2 = VGroup(hv2.base(), hv2.dir_labels(which='SNE'), hv2.path(A.EPS, th.SUN, 5), hv2.path(0.0, th.OK, 5), hv2.path(-A.EPS, th.HINT, 5))
         self.add_q(fig2)
         self.play(FadeOut(fig8), FadeIn(fig2), run_time=0.8)
         if fig8 in self._q_objs:
@@ -115,5 +116,5 @@ class ProbsX1S191(AstroScene):
                  narr="最後に、赤道付近です。太陽は、1年中、真東から昇り、真西に沈みます。昼と夜の長さは、1年中、同じです。", think=0)
         self.say("夏至も、春分も、冬至も、道すじの長さは、同じになります。")
         self.sync(0.3)
-        self.finish("北極：夏至は沈まず、冬至は昇らない　赤道：1年中 昼夜が等しい", "北極付近と南極付近は、季節で白夜になり、赤道付近は、1年中、昼と夜が同じです。")
+        self.finish("北極は白夜あり　赤道は昼夜が等しい", "北極付近と南極付近は、季節で白夜になり、赤道付近は、1年中、昼と夜が同じです。")
         self.clear_q()

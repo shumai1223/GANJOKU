@@ -99,7 +99,7 @@ class A3Path(SciScene):
             self.say(txt)
             self.play(prog[i].animate.set_value(1.0), run_time=4.2, rate_func=linear)
             dec_i = DAYS[i][1]
-            lab = st.label(nm, A.enu(LAT, dec_i, -62.0) * RD, offset=(-0.85, 0.12), px=th.SIZE_NOTE, color=DAYS[i][3], hide_when_occluded=False)
+            lab = st.label(nm, A.enu(LAT, dec_i, -62.0) * RD, offset=[(-1.15, -0.32), (-0.35, 0.55), (-1.0, -0.62)][i], px=th.SIZE_NOTE, color=DAYS[i][3], hide_when_occluded=False)
             labs.append(lab)
             self.play(FadeIn(lab), run_time=0.4)
             self.sync(freeze=True)

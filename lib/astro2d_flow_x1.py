@@ -54,7 +54,23 @@ def split_narr(items, limit=46):
                 buf += sent
         if buf:
             out.append(buf)
-    return out
+    return [c for o in out for c in _fit(o)]
+
+
+def _fit(chunk):
+    """字幕(2行・24字/行)に折れない塊は、中央に近い読点で2つに分ける"""
+    from .base import _wrap_sub
+    try:
+        _wrap_sub(chunk)
+        return [chunk]
+    except ValueError:
+        pass
+    idx = [m.end() for m in re.finditer(r"[、。]", chunk) if 0 < m.end() < len(chunk)]
+    if not idx:
+        k = len(chunk) // 2
+    else:
+        k = min(idx, key=lambda i: abs(i - len(chunk) / 2))
+    return _fit(chunk[:k]) + _fit(chunk[k:])
 
 
 class AstroScene(SciScene, ProblemKit):
@@ -70,6 +86,21 @@ class AstroScene(SciScene, ProblemKit):
         self._chip = None
         self.col = None
         self._fig = None
+
+    # ---------------------------------------------------------------- say / sync：長い文は字幕に収まるよう自動で分ける
+    def say(self, text, reading=None, show=True):
+        chunks = split_narr(text)
+        if len(chunks) <= 1:
+            return super().say(text, reading if reading is not None else rd(text), show)
+        self._pending_say = list(chunks[1:])
+        return super().say(chunks[0], rd(chunks[0]), show)
+
+    def sync(self, pad=0.3, keep_sub=False, freeze=False):
+        super().sync(pad, keep_sub=bool(getattr(self, "_pending_say", None)) or keep_sub, freeze=freeze)
+        while getattr(self, "_pending_say", None):
+            nxt = self._pending_say.pop(0)
+            super().say(nxt, rd(nxt))
+            super().sync(pad, keep_sub=bool(self._pending_say) or keep_sub, freeze=freeze)
 
     # ---------------------------------------------------------------- 音声つきの1行
     def s(self, text: str, reading: str | None = None, *anims, run_time: float | None = None, pad: float = 0.25):

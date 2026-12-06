@@ -728,3 +728,24 @@ class SeasonOrbit:
     def pos(self, k):
         a = math.radians(self.POS[k])
         return pt(self.cx + self.rx * math.cos(a), self.cy + self.ry * math.sin(a))
+
+
+# ======================================================================================================== 透明半球の道すじ＋ラベル（左に縦に並べて、引き出し線でつなぐ）
+def hemi_paths(hv: "HemiView", items, x: float = 1.55, y0: float = 2.55, dy: float = 0.6, width: float = 5.0, show_dots: bool = True):
+    """items: [(ラベル文字, 赤緯[°], 色)] を上から順に。各道すじ(南中点に点)と、左に並べたラベル＋引き出し線を作る。
+    戻り値: (VGroup 全体, {ラベル文字: dict(path, dot, label, lead)})"""
+    g = VGroup()
+    parts = {}
+    for i, (txt, dec, col) in enumerate(items):
+        ln = hv.path(dec, col, width)
+        mp = hv.point(dec, 0.0)
+        dot = Dot(mp, radius=0.09, color=col)
+        lab = T(txt, th.SIZE_NOTE, col, weight="BOLD").move_to(pt(x, y0 - i * dy))
+        st = lab.get_right() + pt(0.12, 0)
+        v = st - mp
+        lead = Line(st, mp + v / np.linalg.norm(v) * 0.12, color=col, stroke_width=2.5)
+        parts[txt] = dict(path=ln, dot=dot, label=lab, lead=lead)
+        g.add(ln, lab, lead)
+        if show_dots:
+            g.add(dot)
+    return g, parts

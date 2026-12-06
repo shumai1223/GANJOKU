@@ -12,7 +12,7 @@
 from __future__ import annotations
 import math
 import numpy as np
-from manim import (DoubleArrow, ParametricFunction, Annulus, VMobject, VGroup, Circle, Polygon, Line, Arrow, Arc, Rectangle, RoundedRectangle, Dot, Ellipse, FadeIn,
+from manim import (Indicate, DoubleArrow, ParametricFunction, Annulus, VMobject, VGroup, Circle, Polygon, Line, Arrow, Arc, Rectangle, RoundedRectangle, Dot, Ellipse, FadeIn,
                    FadeOut, ORIGIN, UP, DOWN, LEFT, RIGHT, PI, always_redraw, DashedVMobject, ArcBetweenPoints)
 from . import theme as th
 from .text import T, M, Tex
@@ -325,21 +325,27 @@ def corona_ring(center, R, width: float = 0.45, color="#FFE9B0", opacity: float 
 
 
 # ---------------------------------------------------------------- 太陽系
-def solar_row(x0: float, x1: float, y: float, names=None, label_px=34, planet_scale=0.07) -> VGroup:
+def solar_row(x0: float, x1: float, y: float, names=None, label_px=34, planet_scale=0.07,
+              levels=(0.62, -0.62, 1.2, -1.2), sun_r=0.3, pmax=0.3) -> VGroup:
     """惑星を横一列に（太陽からの距離は √(軌道半径[AU]) で縮める。『距離は縮めて表示』と画面に書くこと）。"""
     sel = [p for p in P.PLANETS if names is None or p[0] in names]
     smax = math.sqrt(max(p[1] for p in sel))
     sc = (x1 - x0 - 0.9) / smax
     g = VGroup()
-    sun = Circle(radius=0.3, stroke_width=0, fill_color=th.SUN, fill_opacity=1).move_to(v3(x0, y))
+    sun = Circle(radius=sun_r, stroke_width=0, fill_color=th.SUN, fill_opacity=1).move_to(v3(x0, y))
     g.add(sun)
     for i, (nm, a, per, rad, kind) in enumerate(sel):
         x = x0 + 0.9 + math.sqrt(a) * sc
-        r = max(0.06, min(0.3, planet_scale * math.sqrt(rad) * 1.6))
+        r = max(0.07, min(pmax, planet_scale * math.sqrt(rad) * 1.6))
         col = th.EARTH if nm == "地球" else (th.VENUS if nm == "金星" else ("#C9A27A" if kind == "地球型" else "#8FB3D9"))
         d = Circle(radius=r, stroke_width=0, fill_color=col, fill_opacity=1).move_to(v3(x, y))
-        up = (i % 2 == 0)
-        lab = T(nm, label_px, th.TEXT).move_to(v3(x, y + (0.62 if up else -0.62)))
+        lv = levels[i % len(levels)]
+        txt = T(nm, label_px, th.TEXT).move_to(v3(x, y + lv))
+        if abs(lv) > 0.7:
+            ld = Line(v3(x, y + math.copysign(r + 0.03, lv)), v3(x, y + lv - math.copysign(0.22, lv)), stroke_color=th.LINE, stroke_width=1.5)
+            lab = VGroup(ld, txt)
+        else:
+            lab = VGroup(txt)
         g.add(d, lab)
     g.add(Line(v3(x0, y), v3(x1, y), stroke_color=th.LINE, stroke_width=1.5, stroke_opacity=0.6).set_z_index(-1))
     return g
@@ -391,6 +397,24 @@ class QuizMixin:
         mobs = [m for m in mobs if m is not None]
         if mobs:
             self.play(*[FadeOut(m) for m in mobs], run_time=run_time)
+
+
+    def qa_round(self, col: Column, say_q: str, qtext: str, think: float, say_a: str, ans: str, hi=None, extra=None,
+                 pos=(-3.6, -1.5), q_read: str | None = None, a_read: str | None = None, ans_px: int = 56, hi_color=th.WARN):
+        """一問一答の型: 問題を読む→考える間→解説(ハイライト)→途中式 extra（Mobjectの列）→答え枠。左カラム col を使い、最後に空にする。"""
+        self.say(say_q, q_read)
+        self.play(*self.ask_lines(col, qtext, 18), run_time=0.7)
+        self.sync(0.1)
+        self.q_think(think, pos=pos)
+        self.play(col.clear(), run_time=0.3)
+        self.say(say_a, a_read)
+        anims = [Indicate(h, color=hi_color, scale_factor=1.12) for h in ([] if hi is None else (hi if isinstance(hi, (list, tuple)) else [hi]))]
+        self.play(*anims, run_time=0.9)
+        if extra:
+            self.play(*[col.push(e) for e in extra], run_time=0.6)
+        self.ans_box(col, ans, px=ans_px, markup=("\n" in ans))
+        self.sync(0.6)
+        self.play(col.clear(), run_time=0.3)
 
 
 # ---------------------------------------------------------------- 空の帯（南向き）
