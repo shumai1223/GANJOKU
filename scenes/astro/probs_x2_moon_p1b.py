@@ -108,7 +108,7 @@ class ProbsX2MoonP1b(SciScene, QuizMixin):
         self.play(*self.ask_lines(col, "(8) 月がAの位置にあるときの月面上のp点は、月がC、Eに移動したとき、a〜d、e〜hのどの点にあるか。", 17), run_time=0.7)
         self.sync()
         self.q_think(6)
-        view = MoonOrbitView(center=(3.4, 0.9), R=1.35, sun_angle=0.0, letters={"A": 90, "C": 180, "E": 270}, moon_r=0.3, earth_label=False, label_off=1.0)
+        view = MoonOrbitView(center=(3.0, 0.7), R=1.8, sun_angle=0.0, letters={"A": 90, "C": 180, "E": 270}, moon_r=0.4, earth_label=False, label_off=1.2)
         view.group.remove(view.moons["A"], view.moons["C"], view.moons["E"])
         self.play(col.clear(), FadeIn(view.group))
         E2 = ValueTracker(90.0)
@@ -116,9 +116,9 @@ class ProbsX2MoonP1b(SciScene, QuizMixin):
         def moon_p():
             e = E2.get_value()
             c = view.pos(e)
-            m = phase_disc(0.5, "R", 0.3, c, rot=0.0)
+            m = phase_disc(0.5, "R", 0.4, c, rot=0.0)
             pd = P.p_point_direction(e)
-            m.add(Dot(c + 0.3 * np.array([math.cos(math.radians(pd)), math.sin(math.radians(pd)), 0]), radius=0.07, color=th.AXIS))
+            m.add(Dot(c + 0.4 * np.array([math.cos(math.radians(pd)), math.sin(math.radians(pd)), 0]), radius=0.09, color=th.AXIS))
             return m
         mk = always_redraw(moon_p)
         self.add(mk)
@@ -129,7 +129,7 @@ class ProbsX2MoonP1b(SciScene, QuizMixin):
         self.sync(0.1)
         self.say("月がCにあるときは、地球は右側なので、p点はdです。", "つきが シーに あるときは、ちきゅうは みぎがわなので、ピーてんは ディーです。")
         letters_at = lambda pos_, ls: [T(l_, th.SIZE_NOTE, th.AXIS if l_ == ans["8"][pos_] else th.MUTED, weight="BOLD").move_to(
-            view.pos(P.ELONG_P1[pos_]) + 0.62 * np.array([math.cos(math.radians(d_)), math.sin(math.radians(d_)), 0])) for l_, d_ in zip(ls, [90, 180, 270, 0])]
+            view.pos(P.ELONG_P1[pos_]) + 0.68 * np.array([math.cos(math.radians(d_)), math.sin(math.radians(d_)), 0])) for l_, d_ in zip(ls, [90, 180, 270, 0])]
         lc = VGroup(*letters_at("C", "abcd"))
         self.play(FadeIn(lc), col.push(M("C → <b>d</b>（地球は右側）", th.SIZE_BODY, th.OK)), run_time=0.6)
         self.sync(0.2)

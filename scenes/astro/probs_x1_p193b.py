@@ -24,18 +24,15 @@ class ProbsX1P193B(AstroScene):
         so = SeasonOrbit(center=(3.6, 0.3), rx=2.3, ry=1.5, r_earth=0.42, arrow=False, tags=TAGS)
         pA = so.pos("A")
         # 図1：a,b=自転の向き（北極側から見て 反時計/時計）, c,d=公転の向き
-        ia = arc_arrow(pA, 0.66, 10, 100, th.TEXT)             # a：反時計回り
-        ib = arc_arrow(pA, 0.92, 100, 10, th.TEXT)             # b：時計回り
-        ta = T("a", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pA + pt(-0.12, 1.2))
-        tb = T("b", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pA + pt(1.25, 0.2))
-
-        def orb_pt(t, k=1.0, off=0.38):
-            a = math.radians(t)
-            return pt(so.cx + (so.rx + off) * math.cos(a), so.cy + (so.ry + off) * math.sin(a))
-        ic = Arrow(orb_pt(300, off=-0.55), orb_pt(335, off=-0.55), buff=0, color=th.TEXT, stroke_width=5, max_tip_length_to_length_ratio=0.35)
-        id_ = Arrow(orb_pt(240, off=-0.55), orb_pt(205, off=-0.55), buff=0, color=th.TEXT, stroke_width=5, max_tip_length_to_length_ratio=0.35)
-        tc = T("c", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(orb_pt(337, off=-0.2) + pt(0.28, 0.0))
-        td = T("d", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(orb_pt(203, off=-0.2) + pt(-0.28, 0.0))
+        ia = arc_arrow(pA, 0.62, 70, 130, th.TEXT)             # a：反時計回り（上側が左へ動く）
+        ib = arc_arrow(pA, 0.62, 310, 250, th.TEXT)            # b：時計回り（下側が左へ動く）
+        ta = T("a", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pA + pt(-0.05, 1.0))
+        tb = T("b", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pA + pt(0.05, -1.0))
+        cy_ = so.cy - 0.62
+        ic = Arrow(pt(so.cx + 0.1, cy_), pt(so.cx + 0.95, cy_), buff=0, color=th.TEXT, stroke_width=5, max_tip_length_to_length_ratio=0.3)
+        id_ = Arrow(pt(so.cx - 0.1, cy_), pt(so.cx - 0.95, cy_), buff=0, color=th.TEXT, stroke_width=5, max_tip_length_to_length_ratio=0.3)
+        tc = T("c", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pt(so.cx + 1.25, cy_))
+        td = T("d", th.SIZE_NOTE, th.TEXT, weight="BOLD").move_to(pt(so.cx - 1.25, cy_))
         fig1 = VGroup(so.group, ia, ib, ta, tb, ic, id_, tc, td)
         self.ask(K, PG, ["図1は日本の春分・夏至・", "秋分・冬至の地球と太陽、", "図2は日の出と日の入りの", "時刻の1年の変化。", "(1) 地球の自転と公転の", "　向きを、a〜dから選ぶ。"], fig=fig1,
                  narr=["練習問題2。図1は、日本における、春分、夏至、秋分、冬至の、地球と太陽の位置関係です。図2は、日の出と日の入りの時刻の、1年の変化です。",

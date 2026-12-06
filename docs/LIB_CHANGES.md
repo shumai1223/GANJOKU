@@ -15,3 +15,13 @@
 
 ## 共有ファイルへの追記
 - なし（lib/text.py, lib/theme.py などは未変更）。
+
+# 共通ライブラリへの変更（天体2D後半担当）
+
+共通ファイル（lib/base.py, theme.py, text.py, problem.py, qa.py, tts.py, audit.py, gl3d.py, space.py）の **動作は変えていない**。model/astro.py は未変更（読み取りのみ）。
+
+## 天体2D後半 専用ファイル（新規）
+- `lib/astro2d_x2.py`（QuizMixin, Column, MoonOrbitView, VenusOrbitView, cone_fig, sun_disc, prominence_arc, corona_ring, solar_row, phase_disc/moon_disc/venus_disc, choice_row, SkyStrip, disc_intersection など）
+- `model/astro_prob_x2.py`（全問の答えと幾何）
+- `scenes/astro/probs_x2_*.py`（30 シーン）、`scenes/astro/reg_x2.py`（CH_X2）
+- `tests/test_astro_x2.py`、`tools/gen_audit_astro_x2.py`、`tools/gen_docs_astro_x2.py`

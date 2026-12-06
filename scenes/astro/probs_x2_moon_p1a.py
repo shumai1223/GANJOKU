@@ -15,7 +15,7 @@ class ProbsX2MoonP1a(SciScene, QuizMixin):
         F2 = P.fig2_E()
         ans = P.p1_answers()
         self.set_chip("練習問題1　p.201")
-        view = MoonOrbitView(center=(3.2, 1.0), R=1.2, sun_angle=0.0, letters=P.ELONG_P1, moon_r=0.17)
+        view = MoonOrbitView(center=(3.0, 1.1), R=1.7, sun_angle=0.0, letters=P.ELONG_P1, moon_r=0.25)
         row, discs = moon_row([F2[s] for s in SYM], SYM, y=-1.62, x0=0.45, x1=6.75, r=0.3)
         self.say("図1は、北極側から見た、太陽・地球・月の位置です。", "ず いち は、ほっきょく がわ から みた、たいよう・ちきゅう・つき の いち です。")
         self.play(FadeIn(view.group), run_time=1.0)

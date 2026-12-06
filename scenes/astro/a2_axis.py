@@ -90,7 +90,7 @@ class A2Axis(SciScene):
                 gl.mesh(np.array([[tip + tan_ * 0.3, tip - tan_ * 0.05 + nor * 0.17, tip - tan_ * 0.05 - nor * 0.17]]),
                         color=(1.0, 0.55, 0.2), alpha=al, depth_test=False)
 
-        st = SpaceStage(self, draw, az=-90, el=10, dist=7.3, fov=36, target=(0.5, 0, 0.35), shift=(0.0, -0.02))
+        st = SpaceStage(self, draw, az=-90, el=10, dist=6.1, fov=36, target=(0.55, 0, 0.42), shift=(-0.12, -0.02))
         st.state_key = lambda: (round(theta.get_value(), 3), round(a_axis.get_value(), 3), round(a_zen.get_value(), 3),
                                 round(a_eq.get_value(), 3), round(a_top.get_value(), 3), mode["top"])
         st.occluders = [(lambda: (0, 0, 0), R_E)]
@@ -151,7 +151,7 @@ class A2Axis(SciScene):
         self.sync(freeze=True)
 
         self.say("赤道の観測者から見ると、動かない星は、東の地平線から昇ります。")
-        lab_star = st.label("遠くの星（向きは一定）", np.array([4.6, 0, 0]), offset=(0.0, 0.5), color=th.SUN, hide_when_occluded=False)
+        lab_star = st.label("遠くの星（向きは一定）", np.array([4.6, 0, 0]), offset=(-1.25, 0.55), color=th.SUN, hide_when_occluded=False)
         lab_o = st.label("観測者", lambda: np.array([math.cos(math.radians(theta.get_value())), math.sin(math.radians(theta.get_value())), 0]) * 1.02,
                          offset=(0.0, -0.55), color=th.EARTH, hide_when_occluded=False)
         self.play(FadeIn(lab_star), FadeIn(lab_o), run_time=0.5)

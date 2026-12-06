@@ -212,3 +212,21 @@ def test_k31_method_relations():
     assert abs(m["max_elong"] - 46.05) < 0.01 and m["book_max_elong"] == 47
     i = m["info"]
     assert i["A"]["elong"] > 0 and i["B"]["elong"] > 0 and i["C"]["elong"] > 0      # すべて太陽の東＝よいの明星側
+
+
+def test_k32_k33_values():
+    from fractions import Fraction as Fr
+    q3, q4 = P.k32_q3(), P.k32_q4()
+    assert q3["moon_km"] == 375000 and q4["answer"] == 118
+    assert q4["ratio"] == Fr(33 * 15000, 4200)
+    s = P.k33_steps()
+    assert s["ang1_int"] == 581 and s["rest"] == 221 and (s["venus_m_int"], s["earth_m"], s["diff"]) == (48, 30, 18)
+    assert s["earth_ang_int"] == 223
+    assert P.k33_q5()["choice"] == "ウ"
+
+
+def test_solar_values():
+    assert P.sun_p1()["temp"] == 6000 and P.sun_p2()["c2"] == "イ" and P.sun_p2()["c3"] == "ア"
+    s3 = P.sun_p3()
+    assert s3["a2"] == "西" and s3["a3_1"] == "イ" and s3["a3_2_float"] == 0.5
+    assert P.kepler_check() and P.period_monotone_with_distance()
